@@ -318,6 +318,11 @@
           <span>Giao hàng (Shipper)</span>
         </button>
 
+        <button class="admin-nav-item" data-admin-tab="shifts">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/></svg>
+          <span>Phân ca nhân viên</span>
+        </button>
+
         <div class="admin-nav-group" id="adminSysNavGroup">HỆ THỐNG &amp; ĐỐI TÁC</div>
         <button class="admin-nav-item" data-admin-tab="users">
           <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -492,7 +497,10 @@
           <div>
             <span class="section-eyebrow">PHÂN QUYỀN HỆ THỐNG (RBAC)</span>
             <h2>Tài khoản &amp; Phân quyền Nhân sự</h2>
-            <p class="muted">SuperAdmin phân quyền các cấp: SUPERADMIN, BRANCH_MANAGER (Quản lý chi nhánh), SHIFT_MANAGER (Quản lý ca), STAFF (Nhân viên quầy), SHIPPER (Giao hàng) và USER.</p>
+            <p class="muted">SuperAdmin quản lý toàn bộ nhân sự và phân quyền: SUPERADMIN, BRANCH_MANAGER, SHIFT_MANAGER, STAFF, SHIPPER, USER.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-primary btn-sm" id="adminAddUserBtn">+ Thêm nhân viên</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -613,6 +621,74 @@
         </div>
       </section>
 
+      <!-- ADMIN TAB 7: SHIFTS -->
+      <section id="adminTabShifts" class="admin-panel hidden">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">ĐIỀU PHỐI NHÂN SỰ THEO CA</span>
+            <h2>Phân ca làm việc nhân viên</h2>
+            <p class="muted">Quản lý ca, Quản lý chi nhánh và SuperAdmin phân công lịch trực cho nhân viên quầy &amp; shipper; nhân viên theo dõi và chấm công ca của mình.</p>
+          </div>
+          <div class="head-actions">
+            <input type="date" id="shiftFilterDate" class="filter-input" />
+            <button class="btn btn-outline btn-sm" id="refreshShiftsBtn">Làm mới</button>
+          </div>
+        </div>
+
+        <div class="admin-card hidden" id="shiftCreateCard" style="margin-bottom: 18px;">
+          <h3 style="margin-top:0;">Phân ca mới cho nhân viên</h3>
+          <form id="shiftAssignForm" class="modal-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="shiftStaffSelect">Nhân viên *</label>
+                <select id="shiftStaffSelect" required></select>
+              </div>
+              <div class="form-group">
+                <label for="shiftDateInput">Ngày làm việc *</label>
+                <input type="date" id="shiftDateInput" required />
+              </div>
+              <div class="form-group">
+                <label for="shiftSlotSelect">Ca làm việc *</label>
+                <select id="shiftSlotSelect" required>
+                  <option value="MORNING">Ca Sáng (06:00 - 14:00)</option>
+                  <option value="AFTERNOON">Ca Chiều (14:00 - 22:00)</option>
+                  <option value="EVENING">Ca Tối (18:00 - 23:00)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="shiftStationInput">Vị trí / Nhiệm vụ</label>
+                <input type="text" id="shiftStationInput" placeholder="VD: Quầy kiểm đơn NutriChef, Giao hàng Q1..." />
+              </div>
+              <div class="form-group">
+                <label for="shiftNoteInput">Ghi chú ca</label>
+                <input type="text" id="shiftNoteInput" placeholder="Lưu ý bàn giao ca..." />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Lưu lịch phân ca</button>
+          </form>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã ca</th>
+                <th>Ngày</th>
+                <th>Ca trực</th>
+                <th>Nhân viên</th>
+                <th>Vị trí</th>
+                <th>Trạng thái</th>
+                <th>Người phân</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="adminShiftsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- ADMIN TAB 6: SHIPPER WORKSPACE -->
       <section id="adminTabShipper" class="admin-panel hidden">
         <div class="section-head">
@@ -714,18 +790,6 @@
         </div>
         <div class="form-error hidden" id="loginError"></div>
         <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
-
-        <div class="demo-accounts">
-          <div class="demo-title">Tài khoản mẫu (nhấn để điền nhanh):</div>
-          <div class="demo-btns">
-            <button type="button" class="btn btn-light btn-xs" id="fillAdminDemo">
-              Admin (hoa@gmail.com)
-            </button>
-            <button type="button" class="btn btn-light btn-xs" id="fillUserDemo">
-              User (nam@gmail.com)
-            </button>
-          </div>
-        </div>
       </form>
 
       <!-- Register Form -->
@@ -820,6 +884,59 @@
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
       <div id="invoiceModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Admin Create User Modal -->
+  <div class="modal-backdrop hidden" id="adminUserModal">
+    <div class="modal-card">
+      <button class="icon-close modal-close" id="closeAdminUserModal" aria-label="Đóng">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <h3 class="modal-title">Thêm tài khoản nhân sự</h3>
+      <form id="adminUserForm" class="modal-form">
+        <div class="form-group">
+          <label for="auFullName">Họ và tên *</label>
+          <input type="text" id="auFullName" required placeholder="Nguyễn Văn B" />
+        </div>
+        <div class="form-group">
+          <label for="auEmail">Email *</label>
+          <input type="email" id="auEmail" required placeholder="nhanvien@sieuthiviet.vn" />
+        </div>
+        <div class="form-group">
+          <label for="auPassword">Mật khẩu * (tối thiểu 6 ký tự)</label>
+          <input type="password" id="auPassword" required minlength="6" placeholder="••••••••" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="auRole">Vai trò *</label>
+            <select id="auRole" required>
+              <option value="STAFF">Nhân viên quầy (STAFF)</option>
+              <option value="SHIFT_MANAGER">Quản lý ca (SHIFT_MANAGER)</option>
+              <option value="BRANCH_MANAGER">Quản lý chi nhánh (BRANCH_MANAGER)</option>
+              <option value="SHIPPER">Shipper nội bộ (SHIPPER)</option>
+              <option value="SUPERADMIN">SuperAdmin</option>
+              <option value="USER">Khách hàng (USER)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="auBranch">Chi nhánh</label>
+            <input type="text" id="auBranch" value="Chi nhánh Quận 1" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="auPhone">Số điện thoại</label>
+            <input type="tel" id="auPhone" placeholder="09xx xxx xxx" />
+          </div>
+          <div class="form-group">
+            <label for="auAddress">Địa chỉ</label>
+            <input type="text" id="auAddress" placeholder="TP.HCM / Hà Nội" />
+          </div>
+        </div>
+        <div class="form-error hidden" id="adminUserError"></div>
+        <button type="submit" class="btn btn-primary btn-block">Tạo tài khoản</button>
+      </form>
     </div>
   </div>
 

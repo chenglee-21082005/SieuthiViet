@@ -1394,6 +1394,7 @@ function getAllowedAdminTabs() {
   if (hasPerm('orders.view')) tabs.push('orders');
   if (hasPerm('products.view')) tabs.push('products');
   if (hasPerm('shipper.work')) tabs.push('shipper');
+  if (hasPerm('shifts.view')) tabs.push('shifts');
   if (hasPerm('users.view')) tabs.push('users');
   if (hasPerm('shipping.view')) tabs.push('shipping');
   return tabs;
@@ -1419,6 +1420,12 @@ function applyAdminRoleVisibility() {
   if ($('adminAddProductBtn')) {
     $('adminAddProductBtn').classList.toggle('hidden', !hasPerm('products.manage'));
   }
+  if ($('adminAddUserBtn')) {
+    $('adminAddUserBtn').classList.toggle('hidden', !hasPerm('users.create'));
+  }
+  if ($('shiftCreateCard')) {
+    $('shiftCreateCard').classList.toggle('hidden', !hasPerm('shifts.manage'));
+  }
   const shipSubmitBtn = document.querySelector('#shippingConfigForm button[type="submit"]');
   if (shipSubmitBtn) {
     shipSubmitBtn.classList.toggle('hidden', !hasPerm('shipping.manage'));
@@ -1437,6 +1444,7 @@ async function loadAdminDashboard() {
   if (hasPerm('users.view')) tasks.push(loadAdminUsers());
   if (hasPerm('shipping.view')) tasks.push(loadShippingConfig());
   if (hasPerm('shipper.work')) tasks.push(loadShipperOrders());
+  if (hasPerm('shifts.view')) tasks.push(loadAdminShifts());
   await Promise.all(tasks);
   if (hasPerm('products.view') && hasPerm('shipping.view')) {
     populateQuoteProductSelect();
@@ -2303,6 +2311,161 @@ function openAdminOrderModal(orderId) {
 }
 
 // ---------- ADMIN USERS ----------
+// ---------- USERS & SHIFTS MANAGEMENT ----------
+function openAdminUserModal() {
+  $('adminUserForm').reset();
+  if ($('auBranch')) $('auBranch').value = 'Chi nhánh Quận 1';
+  $('adminUserError').classList.add('hidden');
+  $('adminUserModal').classList.remove('hidden');
+}
+
+async function submitAdminUser(e) {
+  e.preventDefault();
+  const errEl = $('adminUserError');
+  errEl.classList.add('hidden');
+  try {
+    await apiFetch('/api/admin/users', {
+      method: 'POST',
+      body: JSON.stringify({
+        full_name: $('auFullName').value.trim(),
+        email: $('auEmail').value.trim(),
+        password: $('auPassword').value,
+        role: $('auRole').value,
+        branch_name: $('auBranch').value.trim(),
+        phone: $('auPhone').value.trim(),
+        address: $('auAddress').value.trim(),
+      }),
+    });
+    $('adminUserModal').classList.add('hidden');
+    showToast('Đã tạo tài khoản nhân sự mới!');
+    await Promise.all([loadAdminUsers(), loadAdminStats(), loadAdminShifts()]);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+  }
+}
+
+async function loadAdminShifts() {
+  const tbody = $('adminShiftsTbody');
+  if (!tbody) return;
+  try {
+    const dateVal = $('shiftFilterDate')?.value || '';
+    const qs = dateVal ? `?date=${encodeURIComponent(dateVal)}` : '';
+    const { shifts, staff, can_manage } = await apiFetch(`/api/admin/shifts${qs}`);
+
+    const staffSel = $('shiftStaffSelect');
+    if (staffSel && Array.isArray(staff)) {
+      staffSel.innerHTML = staff
+        .map((s) => `<option value="${s.user_id}">${escapeHtml(s.full_name)} (${escapeHtml(ROLE_LABELS[s.primary_role] || s.primary_role)})</option>`)
+        .join('');
+    }
+    if ($('shiftDateInput') && !$('shiftDateInput').value) {
+      $('shiftDateInput').value = new Date().toISOString().slice(0, 10);
+    }
+
+    if (!shifts || !shifts.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center; padding:18px;">Chưa có lịch phân ca nào.</td></tr>';
+      return;
+    }
+
+    const statusLabels = {
+      SCHEDULED: 'Đã phân ca',
+      CHECKED_IN: 'Đang trực',
+      COMPLETED: 'Hoàn thành',
+      ABSENT: 'Vắng mặt',
+    };
+
+    tbody.innerHTML = shifts
+      .map((sh) => {
+        const stLabel = statusLabels[sh.status] || sh.status;
+        const actions = [];
+        if (sh.status === 'SCHEDULED') {
+          actions.push(`<button class="btn btn-primary btn-xs" data-shift-status="${sh.shift_id}" data-next="CHECKED_IN">Nhận ca</button>`);
+        } else if (sh.status === 'CHECKED_IN') {
+          actions.push(`<button class="btn btn-accent btn-xs" data-shift-status="${sh.shift_id}" data-next="COMPLETED">Kết ca</button>`);
+        }
+        if (can_manage && sh.status === 'SCHEDULED') {
+          actions.push(`<button class="btn btn-light btn-xs" data-shift-status="${sh.shift_id}" data-next="ABSENT">Vắng</button>`);
+        }
+        if (can_manage) {
+          actions.push(`<button class="btn btn-danger btn-xs" data-shift-del="${sh.shift_id}">Xóa</button>`);
+        }
+        return `
+          <tr>
+            <td><strong>#${sh.shift_id}</strong></td>
+            <td>${escapeHtml(sh.work_date)}</td>
+            <td>${escapeHtml(sh.shift_label)}</td>
+            <td>
+              <div><strong>${escapeHtml(sh.staff_name)}</strong></div>
+              <div class="muted" style="font-size:0.78rem;">${escapeHtml(ROLE_LABELS[sh.staff_role] || sh.staff_role)}</div>
+            </td>
+            <td>
+              <div>${escapeHtml(sh.station || '')}</div>
+              ${sh.note ? `<div class="muted" style="font-size:0.78rem;">${escapeHtml(sh.note)}</div>` : ''}
+            </td>
+            <td><span class="status-pill">${escapeHtml(stLabel)}</span></td>
+            <td>${escapeHtml(sh.assigned_by || '')}</td>
+            <td><div class="table-actions-cell">${actions.join('')}</div></td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    tbody.querySelectorAll('[data-shift-status]').forEach((btn) => {
+      btn.onclick = async () => {
+        const sid = Number(btn.dataset.shiftStatus);
+        const nextSt = btn.dataset.next;
+        try {
+          await apiFetch(`/api/admin/shifts/${sid}/status`, {
+            method: 'PUT',
+            body: JSON.stringify({ status: nextSt }),
+          });
+          showToast(`Đã cập nhật trạng thái ca #${sid}.`);
+          loadAdminShifts();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      };
+    });
+
+    tbody.querySelectorAll('[data-shift-del]').forEach((btn) => {
+      btn.onclick = async () => {
+        const sid = Number(btn.dataset.shiftDel);
+        try {
+          await apiFetch(`/api/admin/shifts/${sid}`, { method: 'DELETE' });
+          showToast(`Đã xóa ca #${sid}.`);
+          loadAdminShifts();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      };
+    });
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="8" class="form-error">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function submitShiftAssign(e) {
+  e.preventDefault();
+  try {
+    await apiFetch('/api/admin/shifts', {
+      method: 'POST',
+      body: JSON.stringify({
+        staff_user_id: Number($('shiftStaffSelect').value),
+        work_date: $('shiftDateInput').value,
+        shift_slot: $('shiftSlotSelect').value,
+        station: $('shiftStationInput').value.trim(),
+        note: $('shiftNoteInput').value.trim(),
+      }),
+    });
+    showToast('Đã phân ca làm việc cho nhân viên!');
+    $('shiftNoteInput').value = '';
+    loadAdminShifts();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
 async function loadAdminUsers() {
   const data = await apiFetch('/api/admin/users');
   state.adminUsers = data.users || [];
@@ -2713,9 +2876,11 @@ function switchAdminTab(tabName) {
   $('adminTabOrders').classList.toggle('hidden', tabName !== 'orders');
   $('adminTabProducts').classList.toggle('hidden', tabName !== 'products');
   if ($('adminTabShipper')) $('adminTabShipper').classList.toggle('hidden', tabName !== 'shipper');
+  if ($('adminTabShifts')) $('adminTabShifts').classList.toggle('hidden', tabName !== 'shifts');
   $('adminTabUsers').classList.toggle('hidden', tabName !== 'users');
   $('adminTabShipping').classList.toggle('hidden', tabName !== 'shipping');
   if (tabName === 'shipper') loadShipperOrders();
+  if (tabName === 'shifts') loadAdminShifts();
 }
 
 // ---------- EVENT BINDINGS ----------
@@ -2793,14 +2958,14 @@ function bindEvents() {
   $('tabRegisterBtn').onclick = () => switchAuthTab('register');
   $('loginForm').onsubmit = submitLogin;
   $('registerForm').onsubmit = submitRegister;
-  $('fillAdminDemo').onclick = () => {
-    $('loginEmail').value = 'hoa@gmail.com';
-    $('loginPassword').value = 'Hoa_24122005';
-  };
-  $('fillUserDemo').onclick = () => {
-    $('loginEmail').value = 'nam@gmail.com';
-    $('loginPassword').value = 'Abc@123';
-  };
+
+  // Users & Shifts management
+  if ($('adminAddUserBtn')) $('adminAddUserBtn').onclick = openAdminUserModal;
+  if ($('closeAdminUserModal')) $('closeAdminUserModal').onclick = () => $('adminUserModal').classList.add('hidden');
+  if ($('adminUserForm')) $('adminUserForm').onsubmit = submitAdminUser;
+  if ($('shiftAssignForm')) $('shiftAssignForm').onsubmit = submitShiftAssign;
+  if ($('refreshShiftsBtn')) $('refreshShiftsBtn').onclick = loadAdminShifts;
+  if ($('shiftFilterDate')) $('shiftFilterDate').onchange = loadAdminShifts;
 
   // Modals close
   $('closeProductModal').onclick = () => $('productModal').classList.add('hidden');
@@ -2809,7 +2974,7 @@ function bindEvents() {
   $('closeInvoiceModal').onclick = () => $('invoiceModal').classList.add('hidden');
   $('checkoutForm').onsubmit = submitCheckout;
 
-  ['authModal', 'productModal', 'checkoutModal', 'adminProductModal', 'adminOrderModal', 'invoiceModal'].forEach((id) => {
+  ['authModal', 'productModal', 'checkoutModal', 'adminProductModal', 'adminOrderModal', 'invoiceModal', 'adminUserModal'].forEach((id) => {
     $(id).addEventListener('click', (e) => {
       if (e.target === $(id)) $(id).classList.add('hidden');
     });
@@ -2822,7 +2987,7 @@ function bindEvents() {
       $('searchInput').focus();
     } else if (e.key === 'Escape') {
       toggleCartDrawer(false);
-      ['authModal', 'productModal', 'checkoutModal', 'adminProductModal', 'adminOrderModal', 'invoiceModal'].forEach((id) => {
+      ['authModal', 'productModal', 'checkoutModal', 'adminProductModal', 'adminOrderModal', 'invoiceModal', 'adminUserModal'].forEach((id) => {
         $(id).classList.add('hidden');
       });
     }

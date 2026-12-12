@@ -56,6 +56,8 @@ VALID_ROLES = {
     "USER",
     "PREMIUM_USER",
 }
+VALID_SHIFT_SLOTS = {"MORNING", "AFTERNOON", "EVENING"}
+VALID_SHIFT_STATUS = {"SCHEDULED", "CHECKED_IN", "COMPLETED", "ABSENT"}
 
 ROLE_PERMISSIONS = {
     "SUPERADMIN": {
@@ -70,8 +72,11 @@ ROLE_PERMISSIONS = {
         "products.view",
         "products.manage",
         "users.view",
+        "users.create",
         "users.status",
         "users.assign_role",
+        "shifts.view",
+        "shifts.manage",
         "shipping.view",
         "shipping.manage",
         "shipper.work",
@@ -87,6 +92,8 @@ ROLE_PERMISSIONS = {
         "products.view",
         "products.manage",
         "users.view",
+        "shifts.view",
+        "shifts.manage",
         "shipping.view",
     },
     "SHIFT_MANAGER": {
@@ -98,6 +105,8 @@ ROLE_PERMISSIONS = {
         "orders.assign_shipper",
         "orders.status",
         "products.view",
+        "shifts.view",
+        "shifts.manage",
         "shipping.view",
     },
     "STAFF": {
@@ -106,9 +115,11 @@ ROLE_PERMISSIONS = {
         "orders.check",
         "orders.confirm",
         "products.view",
+        "shifts.view",
     },
     "SHIPPER": {
         "shipper.work",
+        "shifts.view",
     },
     "USER": set(),
     "PREMIUM_USER": set(),
@@ -742,6 +753,104 @@ class SupermarketHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"config": cfg})
             return
 
+        if path == "/api/admin/users":
+            admin = self.require_permission(db, "users.create")
+            if not admin:
+                return
+            email = str(body.get("email", "")).strip().lower()
+            password = str(body.get("password", ""))
+            full_name = str(body.get("full_name", "")).strip()
+            phone = str(body.get("phone", "")).strip()
+            address = str(body.get("address", "")).strip()
+            branch_name = str(body.get("branch_name", "")).strip() or "Chi nhánh Trung tâm"
+            role = str(body.get("role", "STAFF")).strip().upper()
+
+            if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+                self.send_json(400, {"error": "Email không hợp lệ."})
+                return
+            if len(password) < 6:
+                self.send_json(400, {"error": "Mật khẩu phải có ít nhất 6 ký tự."})
+                return
+            if len(full_name) < 2:
+                self.send_json(400, {"error": "Vui lòng nhập họ tên hợp lệ."})
+                return
+            if role not in VALID_ROLES:
+                self.send_json(400, {"error": "Vai trò phân quyền không hợp lệ."})
+                return
+            if db.users.find_one({"email": email}, {"_id": 1}):
+                self.send_json(409, {"error": "Email này đã tồn tại trong hệ thống."})
+                return
+
+            uid = get_next_sequence(db, "user_id")
+            db.users.insert_one({
+                "user_id": uid,
+                "email": email,
+                "password_hash": hash_password(password),
+                "full_name": full_name,
+                "phone": phone,
+                "address": address,
+                "roles": [role],
+                "branch_name": branch_name,
+                "status": "ACTIVE",
+                "created_at": now_str(),
+            })
+            created = get_user_with_roles(db, uid)
+            self.send_json(201, {"user": created})
+            return
+
+        if path == "/api/admin/shifts":
+            manager = self.require_permission(db, "shifts.manage")
+            if not manager:
+                return
+            try:
+                staff_uid = int(body.get("staff_user_id"))
+            except (TypeError, ValueError):
+                self.send_json(400, {"error": "Vui lòng chọn nhân viên cần phân ca."})
+                return
+            work_date = str(body.get("work_date", "")).strip()
+            shift_slot = str(body.get("shift_slot", "MORNING")).strip().upper()
+            station = str(body.get("station", "")).strip() or "Quầy chuẩn bị đơn"
+            note = str(body.get("note", "")).strip()
+
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", work_date):
+                self.send_json(400, {"error": "Ngày làm việc không hợp lệ (YYYY-MM-DD)."})
+                return
+            if shift_slot not in VALID_SHIFT_SLOTS:
+                self.send_json(400, {"error": "Ca làm việc không hợp lệ (MORNING, AFTERNOON, EVENING)."})
+                return
+            staff_user = get_user_with_roles(db, staff_uid)
+            if not staff_user or staff_user["status"] != "ACTIVE":
+                self.send_json(404, {"error": "Không tìm thấy nhân viên đang hoạt động."})
+                return
+
+            slot_labels = {
+                "MORNING": "Ca Sáng (06:00 - 14:00)",
+                "AFTERNOON": "Ca Chiều (14:00 - 22:00)",
+                "EVENING": "Ca Tối (18:00 - 23:00)",
+            }
+            sid = get_next_sequence(db, "shift_id")
+            ts = now_str()
+            shift_doc = {
+                "shift_id": sid,
+                "staff_user_id": staff_uid,
+                "staff_name": staff_user["full_name"],
+                "staff_email": staff_user["email"],
+                "staff_role": staff_user["primary_role"],
+                "branch_name": staff_user.get("branch_name") or "Chi nhánh Trung tâm",
+                "work_date": work_date,
+                "shift_slot": shift_slot,
+                "shift_label": slot_labels[shift_slot],
+                "station": station,
+                "note": note,
+                "status": "SCHEDULED",
+                "assigned_by": manager["full_name"],
+                "created_at": ts,
+                "updated_at": ts,
+            }
+            db.shifts.insert_one(dict(shift_doc))
+            self.send_json(201, {"shift": shift_doc})
+            return
+
         if path == "/api/admin/products":
             admin = self.require_permission(db, "products.view")
             if not admin:
@@ -860,6 +969,44 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                 )
                 formatted.append(u)
             self.send_json(200, {"users": formatted})
+            return
+
+        if path == "/api/admin/shifts":
+            actor = self.require_permission(db, "shifts.view")
+            if not actor:
+                return
+            can_manage = "shifts.manage" in (actor.get("permissions") or [])
+            work_date = (query.get("date", [""])[0] or "").strip()
+            mongo_q = {}
+            if work_date:
+                mongo_q["work_date"] = work_date
+            if not can_manage:
+                mongo_q["staff_user_id"] = actor["user_id"]
+            shifts = list(
+                db.shifts.find(mongo_q, {"_id": 0}).sort([("work_date", DESCENDING), ("shift_id", DESCENDING)])
+            )
+            staff_list = []
+            if can_manage:
+                raw_staff = list(
+                    db.users.find(
+                        {
+                            "status": "ACTIVE",
+                            "roles": {"$in": ["STAFF", "SHIPPER", "SHIFT_MANAGER", "BRANCH_MANAGER"]},
+                        },
+                        {"_id": 0, "user_id": 1, "full_name": 1, "email": 1, "roles": 1, "branch_name": 1, "phone": 1},
+                    ).sort("user_id", ASCENDING)
+                )
+                for s in raw_staff:
+                    roles_list = [str(r).upper() for r in (s.get("roles") or [])]
+                    staff_list.append({
+                        "user_id": s["user_id"],
+                        "full_name": s["full_name"],
+                        "email": s["email"],
+                        "phone": s.get("phone", ""),
+                        "primary_role": get_primary_role(roles_list),
+                        "branch_name": s.get("branch_name") or "Chi nhánh Trung tâm",
+                    })
+            self.send_json(200, {"shifts": shifts, "staff": staff_list, "can_manage": can_manage})
             return
 
         self.send_json(404, {"error": "API endpoint not found"})
@@ -1554,6 +1701,104 @@ class SupermarketHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"order": updated})
             return
 
+        if path == "/api/admin/users":
+            admin = self.require_permission(db, "users.create")
+            if not admin:
+                return
+            email = str(body.get("email", "")).strip().lower()
+            password = str(body.get("password", ""))
+            full_name = str(body.get("full_name", "")).strip()
+            phone = str(body.get("phone", "")).strip()
+            address = str(body.get("address", "")).strip()
+            branch_name = str(body.get("branch_name", "")).strip() or "Chi nhánh Trung tâm"
+            role = str(body.get("role", "STAFF")).strip().upper()
+
+            if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+                self.send_json(400, {"error": "Email không hợp lệ."})
+                return
+            if len(password) < 6:
+                self.send_json(400, {"error": "Mật khẩu phải có ít nhất 6 ký tự."})
+                return
+            if len(full_name) < 2:
+                self.send_json(400, {"error": "Vui lòng nhập họ tên hợp lệ."})
+                return
+            if role not in VALID_ROLES:
+                self.send_json(400, {"error": "Vai trò phân quyền không hợp lệ."})
+                return
+            if db.users.find_one({"email": email}, {"_id": 1}):
+                self.send_json(409, {"error": "Email này đã tồn tại trong hệ thống."})
+                return
+
+            uid = get_next_sequence(db, "user_id")
+            db.users.insert_one({
+                "user_id": uid,
+                "email": email,
+                "password_hash": hash_password(password),
+                "full_name": full_name,
+                "phone": phone,
+                "address": address,
+                "roles": [role],
+                "branch_name": branch_name,
+                "status": "ACTIVE",
+                "created_at": now_str(),
+            })
+            created = get_user_with_roles(db, uid)
+            self.send_json(201, {"user": created})
+            return
+
+        if path == "/api/admin/shifts":
+            manager = self.require_permission(db, "shifts.manage")
+            if not manager:
+                return
+            try:
+                staff_uid = int(body.get("staff_user_id"))
+            except (TypeError, ValueError):
+                self.send_json(400, {"error": "Vui lòng chọn nhân viên cần phân ca."})
+                return
+            work_date = str(body.get("work_date", "")).strip()
+            shift_slot = str(body.get("shift_slot", "MORNING")).strip().upper()
+            station = str(body.get("station", "")).strip() or "Quầy chuẩn bị đơn"
+            note = str(body.get("note", "")).strip()
+
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", work_date):
+                self.send_json(400, {"error": "Ngày làm việc không hợp lệ (YYYY-MM-DD)."})
+                return
+            if shift_slot not in VALID_SHIFT_SLOTS:
+                self.send_json(400, {"error": "Ca làm việc không hợp lệ (MORNING, AFTERNOON, EVENING)."})
+                return
+            staff_user = get_user_with_roles(db, staff_uid)
+            if not staff_user or staff_user["status"] != "ACTIVE":
+                self.send_json(404, {"error": "Không tìm thấy nhân viên đang hoạt động."})
+                return
+
+            slot_labels = {
+                "MORNING": "Ca Sáng (06:00 - 14:00)",
+                "AFTERNOON": "Ca Chiều (14:00 - 22:00)",
+                "EVENING": "Ca Tối (18:00 - 23:00)",
+            }
+            sid = get_next_sequence(db, "shift_id")
+            ts = now_str()
+            shift_doc = {
+                "shift_id": sid,
+                "staff_user_id": staff_uid,
+                "staff_name": staff_user["full_name"],
+                "staff_email": staff_user["email"],
+                "staff_role": staff_user["primary_role"],
+                "branch_name": staff_user.get("branch_name") or "Chi nhánh Trung tâm",
+                "work_date": work_date,
+                "shift_slot": shift_slot,
+                "shift_label": slot_labels[shift_slot],
+                "station": station,
+                "note": note,
+                "status": "SCHEDULED",
+                "assigned_by": manager["full_name"],
+                "created_at": ts,
+                "updated_at": ts,
+            }
+            db.shifts.insert_one(dict(shift_doc))
+            self.send_json(201, {"shift": shift_doc})
+            return
+
         if path == "/api/admin/products":
             admin = self.require_permission(db, "products.manage")
             if not admin:
@@ -2090,6 +2335,35 @@ class SupermarketHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"ok": True, "user": updated_user})
             return
 
+        m_shift = re.fullmatch(r"/api/admin/shifts/(\d+)/status", path)
+        if m_shift:
+            actor = self.require_permission(db, "shifts.view")
+            if not actor:
+                return
+            sid = int(m_shift.group(1))
+            shift = db.shifts.find_one({"shift_id": sid}, {"_id": 0})
+            if not shift:
+                self.send_json(404, {"error": "Không tìm thấy ca làm việc."})
+                return
+            can_manage = "shifts.manage" in (actor.get("permissions") or [])
+            if not can_manage and shift["staff_user_id"] != actor["user_id"]:
+                self.send_json(403, {"error": "Bạn chỉ có thể cập nhật trạng thái ca của chính mình."})
+                return
+            new_status = str(body.get("status", "")).strip().upper()
+            if new_status not in VALID_SHIFT_STATUS:
+                self.send_json(400, {"error": "Trạng thái ca không hợp lệ."})
+                return
+            if not can_manage and new_status not in ("CHECKED_IN", "COMPLETED"):
+                self.send_json(403, {"error": "Nhân viên chỉ được chấm công Nhận ca hoặc Hoàn thành ca."})
+                return
+            db.shifts.update_one(
+                {"shift_id": sid},
+                {"$set": {"status": new_status, "updated_at": now_str()}},
+            )
+            updated_shift = db.shifts.find_one({"shift_id": sid}, {"_id": 0})
+            self.send_json(200, {"shift": updated_shift})
+            return
+
         self.send_json(404, {"error": "API endpoint not found"})
 
     # ---------- API DELETE ----------
@@ -2131,6 +2405,19 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                 return
             db.products.delete_one({"product_id": pid})
             self.send_json(200, {"ok": True, "mode": "deleted"})
+            return
+
+        m_shift_del = re.fullmatch(r"/api/admin/shifts/(\d+)", path)
+        if m_shift_del:
+            manager = self.require_permission(db, "shifts.manage")
+            if not manager:
+                return
+            sid = int(m_shift_del.group(1))
+            res = db.shifts.delete_one({"shift_id": sid})
+            if res.deleted_count == 0:
+                self.send_json(404, {"error": "Không tìm thấy ca làm việc."})
+                return
+            self.send_json(200, {"ok": True})
             return
 
         self.send_json(404, {"error": "API endpoint not found"})

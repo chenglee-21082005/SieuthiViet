@@ -480,6 +480,8 @@ def ensure_indexes(db):
     db.invoices.create_index([("invoice_id", ASCENDING)], unique=True)
     db.invoices.create_index([("invoice_code", ASCENDING)], unique=True)
     db.invoices.create_index([("order_id", ASCENDING)], unique=True)
+    db.shifts.create_index([("shift_id", ASCENDING)], unique=True)
+    db.shifts.create_index([("work_date", ASCENDING), ("staff_user_id", ASCENDING)])
 
 
 def ensure_product_skus(db):
@@ -779,7 +781,7 @@ def init_db(force_reseed: bool = False):
     get_shipping_config(db)
 
     if force_reseed:
-        for col in ("users", "sessions", "products", "carts", "orders", "invoices", "counters"):
+        for col in ("users", "sessions", "products", "carts", "orders", "invoices", "shifts", "counters"):
             db[col].delete_many({})
 
     if db.products.count_documents({}) > 0:
