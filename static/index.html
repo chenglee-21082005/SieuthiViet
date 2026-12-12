@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Siêu Thị Việt — Thực phẩm &amp; Nguyên liệu tươi sạch mỗi ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css?v=8" />
+</head>
+<body>
+  <!-- =========================================================
+       PUBLIC STOREFRONT SHELL (USER)
+       ========================================================= -->
+  <div id="storeShell" class="store-shell">
+    <!-- Top Announcement Bar -->
+    <div class="top-strip">
+      <div class="container top-strip-inner">
+        <span class="strip-item">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+          Thu hoạch &amp; tuyển chọn mỗi sáng
+        </span>
+        <span class="top-strip-divider" aria-hidden="true"></span>
+        <span class="strip-item">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+          Đối tác cung ứng thực phẩm tươi sạch cho NutriChef
+        </span>
+        <span class="top-strip-divider hide-sm" aria-hidden="true"></span>
+        <span class="strip-item hide-sm">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          Minh bạch giá niêm yết &amp; tồn kho thực tế
+        </span>
+      </div>
+    </div>
+
+    <!-- Clean Header (Search moved down to catalog; Cart is icon-only with top-right badge) -->
+    <header class="header">
+      <div class="container header-inner">
+        <div class="brand" id="brandHome" role="button" tabindex="0">
+          <span class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+            </svg>
+          </span>
+          <div>
+            <div class="brand-name">Siêu Thị Việt</div>
+            <div class="brand-sub">Thực phẩm sạch mỗi ngày</div>
+          </div>
+        </div>
+
+        <nav class="nav-actions">
+          <button class="nav-btn hidden" data-view="orders" id="navOrdersBtn">Đơn hàng</button>
+          <button class="nav-btn nav-admin hidden" data-view="admin" id="navAdminBtn">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+            Trang Quản trị
+          </button>
+
+          <div class="auth-area" id="authArea">
+            <button class="btn btn-outline btn-sm" id="openLoginBtn">Đăng nhập</button>
+            <button class="btn btn-primary btn-sm" id="openRegisterBtn">Đăng ký</button>
+          </div>
+
+          <!-- Icon-only Cart Trigger with floating badge on top-right (hidden in browse-only User mode) -->
+          <button class="cart-icon-btn hidden" id="openCartBtn" aria-label="Mở giỏ hàng" title="Giỏ hàng">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+              <path d="M3 6h18"/>
+              <path d="M16 10a4 4 0 0 1-8 0"/>
+            </svg>
+            <span class="cart-badge-float" id="cartCountBadge">0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Storefront Main -->
+    <main class="main container">
+      <!-- STOREFRONT VIEW (USER BROWSE CATALOG) -->
+      <section id="viewStore" class="view">
+        <!-- Compact Storefront Intro Strip (No bulky hero — products visible immediately) -->
+        <div class="store-head-bar">
+          <div class="store-head-left">
+            <h1>Danh mục thực phẩm tươi sạch</h1>
+            <p class="muted">
+              Hơn <strong id="heroProductCount">130</strong> nguyên liệu niêm yết giá &amp; tồn kho thực tế mỗi ngày từ Siêu Thị Việt.
+            </p>
+          </div>
+          <div class="store-head-badges">
+            <span class="mini-trust">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+              Nhập mới sáng sớm
+            </span>
+            <span class="mini-trust">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+              Giao nhanh 2 giờ
+            </span>
+          </div>
+        </div>
+
+        <!-- Catalog Toolbar (Search + Filters right above product grid) -->
+        <div class="catalog-toolbar" id="catalogSection">
+          <div class="catalog-search-row">
+            <div class="search-wrap">
+              <span class="search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7.5"/>
+                  <path d="m20 20-3.5-3.5"/>
+                </svg>
+              </span>
+              <input
+                type="search"
+                id="searchInput"
+                placeholder="Tìm sản phẩm theo tên, mã hoặc từ khóa (vd: thịt bò, cá hồi, rau muống)..."
+                autocomplete="off"
+              />
+              <kbd class="search-kbd" title="Nhấn / để tìm nhanh">/</kbd>
+            </div>
+
+            <div class="filter-controls">
+              <label class="checkbox-pill">
+                <input type="checkbox" id="commonOnlyToggle" />
+                <span>Phổ biến</span>
+              </label>
+              <select id="sortSelect" class="select-control" aria-label="Sắp xếp sản phẩm">
+                <option value="featured">Sắp xếp: Nổi bật</option>
+                <option value="price_asc">Giá: Thấp đến cao</option>
+                <option value="price_desc">Giá: Cao đến thấp</option>
+                <option value="name_asc">Tên: A - Z</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="category-pills" id="categoryPills">
+            <button class="cat-pill active" data-type="">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+              Tất cả
+            </button>
+            <button class="cat-pill" data-type="MEAT">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/></svg>
+              Thịt &amp; Hải sản
+            </button>
+            <button class="cat-pill" data-type="VEGETABLE">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/></svg>
+              Rau củ
+            </button>
+            <button class="cat-pill" data-type="FRUIT">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-3.2 1.5-5 1.5S9.22 5 7 5a4.91 4.91 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></svg>
+              Trái cây
+            </button>
+            <button class="cat-pill" data-type="SPICE">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7Z"/></svg>
+              Gia vị
+            </button>
+            <button class="cat-pill" data-type="STARCH">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"/></svg>
+              Tinh bột &amp; Bánh
+            </button>
+            <button class="cat-pill" data-type="OTHER">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c6.23-.05 7.87-5.57 7.5-10-.36-4.34-3.95-9.96-7.5-10-3.55.04-7.14 5.66-7.5 10-.37 4.43 1.27 9.95 7.5 10Z"/></svg>
+              Trứng, Sữa &amp; Khác
+            </button>
+          </div>
+        </div>
+
+        <div class="results-meta">
+          <span id="resultsCountText">Đang tải sản phẩm...</span>
+          <button class="btn-link hidden" id="resetFiltersBtn" type="button">Đặt lại bộ lọc</button>
+        </div>
+
+        <!-- Product Grid -->
+        <div class="product-grid" id="productGrid"></div>
+
+        <!-- Pagination -->
+        <nav class="pagination-bar hidden" id="productPagination" aria-label="Phân trang sản phẩm"></nav>
+      </section>
+
+      <!-- USER ORDERS VIEW -->
+      <section id="viewOrders" class="view hidden">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">TÀI KHOẢN CỦA BẠN</span>
+            <h2>Lịch sử đơn hàng</h2>
+            <p class="muted">Theo dõi trạng thái xử lý và tiến trình giao hàng từ Siêu Thị Việt.</p>
+          </div>
+          <button class="btn btn-outline" id="backToStoreFromOrders">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            Quay lại danh mục sản phẩm
+          </button>
+        </div>
+        <div id="userOrdersList" class="orders-list"></div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-col footer-col-brand">
+            <div class="footer-brand">
+              <span class="footer-brand-icon" aria-hidden="true">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+              </span>
+              <span>Siêu Thị Việt</span>
+            </div>
+            <p class="footer-desc">
+              Hệ thống cung ứng thực phẩm tươi sạch, truy xuất nguồn gốc rõ ràng và niêm yết tồn kho theo thời gian thực, đồng hành cùng NutriChef &amp; bữa cơm gia đình Việt.
+            </p>
+            <div class="footer-badges">
+              <span class="footer-pill">Chuẩn VietGAP</span>
+              <span class="footer-pill">Đối tác NutriChef</span>
+            </div>
+          </div>
+
+          <div class="footer-col">
+            <h4 class="footer-heading">Danh mục nổi bật</h4>
+            <ul class="footer-links">
+              <li><button type="button" class="footer-link-btn" data-hero-type="MEAT">Thịt &amp; Hải sản tươi</button></li>
+              <li><button type="button" class="footer-link-btn" data-hero-type="VEGETABLE">Rau củ hữu cơ</button></li>
+              <li><button type="button" class="footer-link-btn" data-hero-type="FRUIT">Trái cây theo mùa</button></li>
+              <li><button type="button" class="footer-link-btn" data-hero-type="SPICE">Gia vị &amp; Nước chấm</button></li>
+              <li><button type="button" class="footer-link-btn" data-hero-type="STARCH">Tinh bột &amp; Bánh</button></li>
+              <li><button type="button" class="footer-link-btn" data-hero-type="OTHER">Trứng, Sữa &amp; Khác</button></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4 class="footer-heading">Cam kết dịch vụ</h4>
+            <ul class="footer-list">
+              <li>Thu hoạch &amp; nhập mới mỗi sáng sớm</li>
+              <li>Minh bạch giá niêm yết &amp; tồn kho thực tế</li>
+              <li>Đóng gói bảo quản lạnh tiêu chuẩn</li>
+              <li>Giao nhanh trong 2 giờ qua đơn đi chợ hộ NutriChef</li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h4 class="footer-heading">Liên hệ &amp; Hỗ trợ</h4>
+            <ul class="footer-contact">
+              <li>
+                <span class="footer-contact-label">Hotline CSKH:</span>
+                <strong>1900 6868</strong>
+              </li>
+              <li>
+                <span class="footer-contact-label">Giờ hoạt động:</span>
+                <span>06:30 – 21:30 hằng ngày</span>
+              </li>
+              <li>
+                <span class="footer-contact-label">Email:</span>
+                <span>hotro@sieuthiviet.vn</span>
+              </li>
+              <li>
+                <span class="footer-contact-label">Kho trung tâm:</span>
+                <span>120 Pasteur, Quận 1, TP.HCM</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© 2026 Siêu Thị Việt. Thực phẩm sạch mỗi ngày.</span>
+          <span>Đồng bộ giá &amp; tồn kho trực tiếp với NutriChef</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       DEDICATED ADMIN SIDEBAR WORKSPACE (ADMIN ROLE ONLY)
+       ========================================================= -->
+  <div id="adminShell" class="admin-shell hidden">
+    <aside class="admin-sidebar">
+      <div class="admin-sidebar-brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </span>
+        <div>
+          <div class="brand-name">Siêu Thị Việt</div>
+          <div class="brand-sub">Cổng Quản Trị Siêu Thị</div>
+        </div>
+      </div>
+
+      <nav class="admin-nav">
+        <div class="admin-nav-group">VẬN HÀNH SIÊU THỊ</div>
+        <button class="admin-nav-item active" data-admin-tab="overview">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          <span>Tổng quan</span>
+        </button>
+
+        <button class="admin-nav-item" data-admin-tab="orders">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
+          <span>Đơn đi chợ hộ</span>
+          <span class="sidebar-badge hidden" id="sidebarPendingBadge">0</span>
+        </button>
+        <div class="admin-subnav" id="adminOrderFilterBar">
+          <button type="button" class="admin-subnav-item active" data-order-filter="">Tất cả</button>
+          <button type="button" class="admin-subnav-item" data-order-filter="PENDING_CHECK">1. Chờ kiểm tra</button>
+          <button type="button" class="admin-subnav-item" data-order-filter="STORE_CONFIRMED">2. Đã xác nhận</button>
+          <button type="button" class="admin-subnav-item" data-order-filter="DISPATCH_GROUP">3. Chuyển VC / Tìm shipper</button>
+          <button type="button" class="admin-subnav-item" data-order-filter="SHIPPER_ASSIGNED">4. Đã có shipper</button>
+          <button type="button" class="admin-subnav-item" data-order-filter="SHIPPING">5. Đang giao</button>
+        </div>
+
+        <button class="admin-nav-item" data-admin-tab="products">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <span>Sản phẩm &amp; Kho</span>
+        </button>
+
+        <button class="admin-nav-item" data-admin-tab="shipper">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>
+          <span>Giao hàng (Shipper)</span>
+        </button>
+
+        <div class="admin-nav-group" id="adminSysNavGroup">HỆ THỐNG &amp; ĐỐI TÁC</div>
+        <button class="admin-nav-item" data-admin-tab="users">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Khách hàng &amp; Quyền</span>
+        </button>
+
+        <button class="admin-nav-item" data-admin-tab="shipping">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+          <span>Vận chuyển &amp; API NutriChef</span>
+        </button>
+      </nav>
+
+      <div class="admin-sidebar-foot">
+        <div class="admin-profile-card" id="adminProfileCard"></div>
+        <button class="btn btn-outline btn-sm btn-block" id="backToStoreFromAdmin">
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          Về trang danh mục sản phẩm
+        </button>
+        <button class="btn btn-light btn-sm btn-block" id="adminLogoutBtn">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <!-- ADMIN TAB 1: OVERVIEW -->
+      <section id="adminTabOverview" class="admin-panel">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">ADMIN WORKSPACE</span>
+            <h2>Tổng quan vận hành Siêu Thị Việt</h2>
+            <p class="muted">Theo dõi luồng đơn đi chợ hộ từ NutriChef, kiểm tra kho, chuyển vận chuyển và điều phối shipper.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-outline" id="simulateOrderOverviewBtn">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              Mô phỏng đơn từ NutriChef
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="adminStatsGrid"></div>
+
+        <!-- Visual Workflow Map -->
+        <div class="workflow-board">
+          <div class="workflow-board-head">
+            <div>
+              <h3>Luồng xử lý đơn đi chợ hộ (NutriChef → Siêu Thị Việt → Shipper)</h3>
+              <p class="muted">Nhấn vào từng công đoạn để lọc nhanh danh sách đơn hàng tương ứng.</p>
+            </div>
+          </div>
+          <div class="workflow-stages" id="workflowStagesGrid"></div>
+        </div>
+
+        <!-- Quick Action Table: Active orders needing immediate attention -->
+        <div class="workflow-board" style="margin-top: 20px;">
+          <div class="workflow-board-head" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div>
+              <h3>Đơn hàng đang cần xử lý</h3>
+              <p class="muted">Bấm trực tiếp vào nút thao tác để kiểm tra, xác nhận hoặc chuyển vận chuyển ngay.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" id="viewAllOrdersFromOverview">Xem toàn bộ đơn hàng</button>
+          </div>
+          <div class="table-wrap" style="border:none;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Khách nhận</th>
+                  <th>Mặt hàng</th>
+                  <th>Tổng tiền</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác nhanh</th>
+                </tr>
+              </thead>
+              <tbody id="overviewPendingOrdersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN TAB 2: ORDERS WORKFLOW (Compact Table instead of huge cards) -->
+      <section id="adminTabOrders" class="admin-panel hidden">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">QUY TRÌNH XỬ LÝ ĐƠN HÀNG</span>
+            <h2>Đơn đi chợ hộ &amp; Điều phối vận chuyển</h2>
+            <p class="muted">Kiểm tra mã SP, số lượng, giá → Xác nhận → Chuyển vận chuyển tính phí ship thực → Tìm shipper.</p>
+          </div>
+          <div class="head-actions">
+            <select id="adminOrderStatusSelect" class="select-control" aria-label="Lọc trạng thái đơn hàng">
+              <option value="">Tất cả trạng thái</option>
+              <option value="PENDING_CHECK">1. Chờ kiểm tra</option>
+              <option value="STORE_CONFIRMED">2. Đã xác nhận</option>
+              <option value="DISPATCH_GROUP">3. Chuyển VC / Tìm shipper</option>
+              <option value="SHIPPER_ASSIGNED">4. Đã có shipper</option>
+              <option value="SHIPPING">5. Đang giao</option>
+              <option value="COMPLETED">Hoàn thành</option>
+              <option value="CANCELLED">Đã hủy</option>
+            </select>
+            <button class="btn btn-primary" id="simulateOrderBtn">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              Mô phỏng đơn từ NutriChef
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table orders-table">
+            <thead>
+              <tr>
+                <th>Mã đơn &amp; Nguồn</th>
+                <th>Khách nhận</th>
+                <th>Sản phẩm</th>
+                <th>Giá &amp; Phí ship</th>
+                <th>Vận chuyển / Shipper</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="adminOrdersList"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ADMIN TAB 3: PRODUCTS -->
+      <section id="adminTabProducts" class="admin-panel hidden">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">KHO HÀNG &amp; BẢNG GIÁ</span>
+            <h2>Sản phẩm &amp; Hình ảnh</h2>
+            <p class="muted">Quản lý mã SKU, bảng giá niêm yết, tồn kho thực tế và ảnh Cloudinary.</p>
+          </div>
+          <button class="btn btn-primary" id="adminAddProductBtn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            Thêm sản phẩm mới
+          </button>
+        </div>
+
+        <div class="admin-toolbar">
+          <input type="search" id="adminProductSearch" placeholder="Lọc theo tên sản phẩm, mã SKU hoặc từ khóa..." />
+          <select id="adminProductTypeFilter" class="select-control" aria-label="Lọc danh mục">
+            <option value="">Tất cả danh mục</option>
+            <option value="MEAT">Thịt &amp; Hải sản</option>
+            <option value="VEGETABLE">Rau củ</option>
+            <option value="FRUIT">Trái cây</option>
+            <option value="SPICE">Gia vị</option>
+            <option value="STARCH">Tinh bột &amp; Bánh</option>
+            <option value="OTHER">Trứng, Sữa &amp; Khác</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã SKU</th>
+                <th>Sản phẩm</th>
+                <th>Danh mục</th>
+                <th>Đơn vị</th>
+                <th>Giá bán</th>
+                <th>Tồn kho</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="adminProductsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ADMIN TAB 4: USERS -->
+      <section id="adminTabUsers" class="admin-panel hidden">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">PHÂN QUYỀN HỆ THỐNG (RBAC)</span>
+            <h2>Tài khoản &amp; Phân quyền Nhân sự</h2>
+            <p class="muted">SuperAdmin phân quyền các cấp: SUPERADMIN, BRANCH_MANAGER (Quản lý chi nhánh), SHIFT_MANAGER (Quản lý ca), STAFF (Nhân viên quầy), SHIPPER (Giao hàng) và USER.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Họ tên</th>
+                <th>Email</th>
+                <th>Chi nhánh</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ADMIN TAB 5: SHIPPING CONFIG & NUTRICHEF API -->
+      <section id="adminTabShipping" class="admin-panel hidden">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">TÍCH HỢP APP NUTRICHEF &amp; ĐƠN VỊ VẬN CHUYỂN</span>
+            <h2>Cấu hình phí ship dự kiến &amp; Test Báo giá</h2>
+            <p class="muted">Thiết lập công thức tính tạm phí vận chuyển dự kiến khi app NutriChef gọi API báo giá sang Siêu Thị Việt.</p>
+          </div>
+        </div>
+
+        <div class="admin-two-col">
+          <!-- Shipping Config Form -->
+          <div class="admin-card">
+            <h3>Công thức phí vận chuyển dự kiến</h3>
+            <p class="muted mb-12">Áp dụng cho 2km đầu + phụ phí theo từng km tiếp theo khi báo giá dự kiến cho NutriChef.</p>
+            <form id="shippingConfigForm" class="modal-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfgBaseFee">Phí cơ bản 2km đầu (VNĐ)</label>
+                  <input type="number" id="cfgBaseFee" min="0" step="1000" required />
+                </div>
+                <div class="form-group">
+                  <label for="cfgPerKmFee">Phụ phí mỗi km thêm (VNĐ)</label>
+                  <input type="number" id="cfgPerKmFee" min="0" step="500" required />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cfgFreeThreshold">Ngưỡng miễn phí ship (VNĐ)</label>
+                  <input type="number" id="cfgFreeThreshold" min="0" step="10000" required />
+                </div>
+                <div class="form-group">
+                  <label for="cfgDefaultDist">Khoảng cách mặc định (km)</label>
+                  <input type="number" id="cfgDefaultDist" min="0.5" step="0.5" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">Lưu cấu hình phí vận chuyển</button>
+            </form>
+
+            <div class="divider-line"></div>
+            <h4>Đơn vị vận chuyển liên kết</h4>
+            <div id="carriersListBox" class="carriers-list"></div>
+
+            <div class="divider-line"></div>
+            <h4>Mã ưu đãi đang áp dụng</h4>
+            <div id="promoCodesListBox" class="promo-list"></div>
+          </div>
+
+          <!-- Interactive NutriChef Partner Quote Simulator -->
+          <div class="admin-card">
+            <h3>Test API Báo giá dự kiến từ NutriChef</h3>
+            <p class="muted mb-12">Kiểm thử luồng: <code>POST /api/partner/quote</code> → tính tạm giá SP + phí ship dự kiến → đẩy đơn vào hàng chờ Siêu Thị.</p>
+
+            <div class="modal-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="qtProductSelect">Chọn nguyên liệu từ thực đơn</label>
+                  <select id="qtProductSelect"></select>
+                </div>
+                <div class="form-group">
+                  <label for="qtQtyInput">Số lượng</label>
+                  <div style="display:flex; gap:8px;">
+                    <input type="number" id="qtQtyInput" value="1" min="1" style="width:90px;" />
+                    <button type="button" class="btn btn-outline btn-sm flex-1" id="qtAddItemBtn">Thêm món</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="qtItemsList" class="quote-items-list"></div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="qtDistanceInput">Khoảng cách giao dự kiến (km)</label>
+                  <input type="number" id="qtDistanceInput" value="3.5" min="0.5" step="0.5" />
+                </div>
+                <div class="form-group">
+                  <label for="qtPromoInput">Mã giảm giá (tùy chọn)</label>
+                  <input type="text" id="qtPromoInput" placeholder="vd: NUTRI10, FREESHIP" />
+                </div>
+              </div>
+
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline flex-1" id="qtCalcBtn">1. Tính giá dự kiến</button>
+                <button type="button" class="btn btn-primary flex-1" id="qtPushOrderBtn">2. Đẩy thành đơn mới về Siêu Thị</button>
+              </div>
+
+              <div id="qtResultBox" class="quote-result-box hidden"></div>
+            </div>
+
+            <div class="divider-line"></div>
+            <h4>Endpoints tích hợp cho app NutriChef</h4>
+            <div class="api-doc-list">
+              <div class="api-doc-row"><span class="method-tag post">POST</span><code>/api/partner/quote</code><span>Tính tạm giá SP + phí ship dự kiến</span></div>
+              <div class="api-doc-row"><span class="method-tag post">POST</span><code>/api/partner/orders</code><span>Đẩy đơn đi chợ hộ vào hàng chờ kiểm tra</span></div>
+              <div class="api-doc-row"><span class="method-tag get">GET</span><code>/api/partner/orders/:id</code><span>Tra cứu trạng thái, phí ship thực &amp; shipper</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN TAB 6: SHIPPER WORKSPACE -->
+      <section id="adminTabShipper" class="admin-panel hidden">
+        <div class="section-head">
+          <div>
+            <span class="section-eyebrow">NHÂN VIÊN GIAO HÀNG SIÊU THỊ</span>
+            <h2>Điều phối &amp; Giao nhận đơn hàng</h2>
+            <p class="muted">Nhận đơn nội bộ, đối chiếu/quét mã đơn tại quầy xuất kho, thu tiền COD hoặc báo giao thất bại kèm minh chứng.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-outline btn-sm" id="refreshShipperOrdersBtn">Làm mới danh sách</button>
+          </div>
+        </div>
+
+        <div class="workflow-board">
+          <div class="workflow-board-head">
+            <div>
+              <h3>Đơn hàng được phân công cho bạn</h3>
+              <p class="muted">Nhập mã đơn (hoặc bỏ trống để xác nhận nhanh) khi lấy hàng tại quầy xuất kho siêu thị.</p>
+            </div>
+          </div>
+          <div id="shipperMyOrdersBox" class="shipper-orders-grid"></div>
+        </div>
+
+        <div class="workflow-board" style="margin-top: 20px;">
+          <div class="workflow-board-head">
+            <div>
+              <h3>Đơn nội bộ đang chờ shipper nhận</h3>
+              <p class="muted">Các đơn vận chuyển nội bộ (INTERNAL) đang ở trạng thái FINDING_SHIPPER.</p>
+            </div>
+          </div>
+          <div id="shipperAvailableOrdersBox" class="shipper-orders-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       DRAWERS & MODALS
+       ========================================================= -->
+
+  <!-- Cart Slide-over Drawer (hidden in browse-only mode) -->
+  <div class="drawer-backdrop hidden" id="cartBackdrop"></div>
+  <aside class="cart-drawer hidden" id="cartDrawer" aria-label="Giỏ hàng">
+    <div class="drawer-header">
+      <div>
+        <h3>Giỏ hàng của bạn</h3>
+        <p class="muted" id="cartShipHint">Thêm sản phẩm tươi ngon vào giỏ nhé</p>
+      </div>
+      <button class="icon-close" id="closeCartBtn" aria-label="Đóng giỏ hàng">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="cartItemsContainer"></div>
+    <div class="drawer-footer">
+      <div class="cart-summary-row">
+        <span>Tổng cộng</span>
+        <strong class="cart-total-price" id="cartTotalPrice">0 ₫</strong>
+      </div>
+      <div class="drawer-actions">
+        <button class="btn btn-outline" id="clearCartBtn">Xóa giỏ</button>
+        <button class="btn btn-primary flex-1" id="checkoutBtn">
+          Đặt hàng ngay
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Auth Modal -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal-card">
+      <button class="icon-close modal-close" id="closeAuthModal" aria-label="Đóng">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div class="modal-brand-head">
+        <span class="brand-logo sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        </span>
+        <div>
+          <div class="brand-name">Siêu Thị Việt</div>
+          <div class="brand-sub">Đăng nhập tài khoản Khách hàng hoặc Quản trị</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLoginBtn" type="button">Đăng nhập</button>
+        <button class="auth-tab" id="tabRegisterBtn" type="button">Đăng ký</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="modal-form">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" required placeholder="vd: hoa@gmail.com" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Mật khẩu</label>
+          <input type="password" id="loginPassword" required placeholder="Nhập mật khẩu" />
+        </div>
+        <div class="form-error hidden" id="loginError"></div>
+        <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
+
+        <div class="demo-accounts">
+          <div class="demo-title">Tài khoản mẫu (nhấn để điền nhanh):</div>
+          <div class="demo-btns">
+            <button type="button" class="btn btn-light btn-xs" id="fillAdminDemo">
+              Admin (hoa@gmail.com)
+            </button>
+            <button type="button" class="btn btn-light btn-xs" id="fillUserDemo">
+              User (nam@gmail.com)
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="modal-form hidden">
+        <div class="form-group">
+          <label for="regFullName">Họ và tên *</label>
+          <input type="text" id="regFullName" required placeholder="Nguyễn Văn A" />
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email *</label>
+          <input type="email" id="regEmail" required placeholder="email@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Mật khẩu * (tối thiểu 6 ký tự)</label>
+          <input type="password" id="regPassword" required minlength="6" placeholder="••••••••" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="regPhone">Số điện thoại</label>
+            <input type="tel" id="regPhone" placeholder="09xx xxx xxx" />
+          </div>
+          <div class="form-group">
+            <label for="regAddress">Địa chỉ</label>
+            <input type="text" id="regAddress" placeholder="Quận/Huyện, TP" />
+          </div>
+        </div>
+        <div class="form-error hidden" id="registerError"></div>
+        <button type="submit" class="btn btn-primary btn-block">Tạo tài khoản</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div class="modal-backdrop hidden" id="productModal">
+    <div class="modal-card modal-wide">
+      <button class="icon-close modal-close" id="closeProductModal" aria-label="Đóng">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div id="productModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div class="modal-backdrop hidden" id="checkoutModal">
+    <div class="modal-card">
+      <button class="icon-close modal-close" id="closeCheckoutModal" aria-label="Đóng">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <h3 class="modal-title">Thông tin giao hàng</h3>
+      <p class="muted mb-12">Xác nhận địa chỉ nhận hàng để hoàn tất đơn đặt mua.</p>
+      <form id="checkoutForm" class="modal-form">
+        <div class="form-group">
+          <label for="chkName">Tên người nhận *</label>
+          <input type="text" id="chkName" required />
+        </div>
+        <div class="form-group">
+          <label for="chkPhone">Số điện thoại *</label>
+          <input type="tel" id="chkPhone" required placeholder="0912345678" />
+        </div>
+        <div class="form-group">
+          <label for="chkAddress">Địa chỉ giao hàng *</label>
+          <input type="text" id="chkAddress" required placeholder="Số nhà, đường, phường/xã, quận/huyện" />
+        </div>
+        <div class="form-group">
+          <label for="chkNote">Ghi chú</label>
+          <textarea id="chkNote" rows="2" placeholder="Giao giờ hành chính, gọi trước khi giao..."></textarea>
+        </div>
+        <div class="checkout-total-box">
+          <span>Tổng thanh toán</span>
+          <strong id="chkTotalAmount">0 ₫</strong>
+        </div>
+        <div class="form-error hidden" id="checkoutError"></div>
+        <button type="submit" class="btn btn-primary btn-block">Xác nhận đặt hàng</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Order Workflow Processing Modal -->
+  <div class="modal-backdrop hidden" id="adminOrderModal">
+    <div class="modal-card modal-xl">
+      <button class="icon-close modal-close" id="closeAdminOrderModal" aria-label="Đóng">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div id="adminOrderModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Invoice Modal -->
+  <div class="modal-backdrop hidden" id="invoiceModal">
+    <div class="modal-card modal-wide">
+      <button class="icon-close modal-close no-print" id="closeInvoiceModal" aria-label="Đóng">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div id="invoiceModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Admin Product Form Modal -->
+  <div class="modal-backdrop hidden" id="adminProductModal">
+    <div class="modal-card modal-wide">
+      <button class="icon-close modal-close" id="closeAdminProductModal" aria-label="Đóng">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <h3 class="modal-title" id="adminProductModalTitle">Thêm sản phẩm</h3>
+      <form id="adminProductForm" class="modal-form">
+        <input type="hidden" id="apId" />
+
+        <!-- Image Upload / Cloudinary Section -->
+        <div class="image-upload-card">
+          <div class="image-preview-box" id="apImagePreview">
+            <span class="image-preview-placeholder">Chưa có ảnh</span>
+          </div>
+          <div class="image-upload-controls">
+            <div class="form-group">
+              <label for="apImageUrl">Ảnh sản phẩm (URL hoặc tải lên Cloudinary)</label>
+              <input
+                type="url"
+                id="apImageUrl"
+                placeholder="https://res.cloudinary.com/fygjjyam/image/upload/..."
+              />
+            </div>
+            <div class="image-upload-actions">
+              <input type="file" id="apImageFile" accept="image/*" class="hidden" />
+              <button type="button" class="btn btn-outline btn-sm" id="apUploadBtn">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+                Tải ảnh lên Cloudinary
+              </button>
+              <button type="button" class="btn btn-light btn-sm" id="apClearImageBtn">
+                Xóa ảnh
+              </button>
+              <span class="upload-status muted" id="apUploadStatus"></span>
+            </div>
+            <div class="cloudinary-preset-row">
+              <label for="apCloudPreset">Upload Preset (Cloud: <strong>fygjjyam</strong>):</label>
+              <input
+                type="text"
+                id="apCloudPreset"
+                placeholder="Nhập tên unsigned preset..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="apName">Tên sản phẩm *</label>
+            <input type="text" id="apName" required />
+          </div>
+          <div class="form-group">
+            <label for="apSku">Mã sản phẩm (SKU)</label>
+            <input type="text" id="apSku" placeholder="Tự sinh vd: SV-0131" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="apType">Danh mục *</label>
+            <select id="apType" required>
+              <option value="MEAT">Thịt &amp; Hải sản (MEAT)</option>
+              <option value="VEGETABLE">Rau củ (VEGETABLE)</option>
+              <option value="FRUIT">Trái cây (FRUIT)</option>
+              <option value="SPICE">Gia vị (SPICE)</option>
+              <option value="STARCH">Tinh bột &amp; Bánh (STARCH)</option>
+              <option value="OTHER">Trứng, Sữa &amp; Khác (OTHER)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="apUnit">Đơn vị tính *</label>
+            <input type="text" id="apUnit" required placeholder="vd: 500g, 1kg, 1 bó" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="apPrice">Giá bán (VNĐ) *</label>
+            <input type="number" id="apPrice" min="0" step="500" required />
+          </div>
+          <div class="form-group">
+            <label for="apOrigPrice">Giá gốc (VNĐ — để trống nếu không giảm)</label>
+            <input type="number" id="apOrigPrice" min="0" step="500" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="apStock">Số lượng tồn kho *</label>
+            <input type="number" id="apStock" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="apStatus">Trạng thái</label>
+            <select id="apStatus">
+              <option value="ACTIVE">Đang bán (ACTIVE)</option>
+              <option value="HIDDEN">Đã ẩn (HIDDEN)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="apKeywords">Từ khóa tìm kiếm</label>
+          <input type="text" id="apKeywords" placeholder="bông cải, súp lơ..." />
+        </div>
+
+        <div class="form-group">
+          <label for="apDescription">Mô tả ngắn</label>
+          <textarea id="apDescription" rows="2"></textarea>
+        </div>
+
+        <label class="checkbox-inline">
+          <input type="checkbox" id="apIsCommon" />
+          <span>Đánh dấu là sản phẩm phổ biến</span>
+        </label>
+
+        <div class="form-error hidden" id="apError"></div>
+        <button type="submit" class="btn btn-primary btn-block">Lưu sản phẩm</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/app.js?v=8"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Environment & secrets
+.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local backups & SQLite files
+*.db
+*.db.bak
+*.sql.bak
+backup_sqlite/
+backup_static/
