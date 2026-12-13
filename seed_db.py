@@ -754,7 +754,81 @@ def ensure_rbac_demo_accounts(db):
             "roles": ["SHIPPER"],
             "branch_name": "Chi nhánh Quận 1",
         },
+        {
+            "email": "shift2@sieuthiviet.vn",
+            "full_name": "Đỗ Minh Tuấn (QL Ca Chiều)",
+            "phone": "0902223355",
+            "address": "Chi nhánh Quận 1, TP.HCM",
+            "roles": ["SHIFT_MANAGER"],
+            "branch_name": "Chi nhánh Quận 1",
+        },
+        {
+            "email": "shift3@sieuthiviet.vn",
+            "full_name": "Vũ Hoàng Yến (QL Ca Tối)",
+            "phone": "0902223366",
+            "address": "Chi nhánh Quận 1, TP.HCM",
+            "roles": ["SHIFT_MANAGER"],
+            "branch_name": "Chi nhánh Quận 1",
+        },
+        {
+            "email": "staff2@sieuthiviet.vn",
+            "full_name": "Nguyễn Lan Anh (NV Kiểm đơn)",
+            "phone": "0903334466",
+            "address": "Chi nhánh Quận 1, TP.HCM",
+            "roles": ["STAFF"],
+            "branch_name": "Chi nhánh Quận 1",
+        },
+        {
+            "email": "staff3@sieuthiviet.vn",
+            "full_name": "Lê Hoàng Nam (NV Đóng gói)",
+            "phone": "0903334477",
+            "address": "Chi nhánh Quận 1, TP.HCM",
+            "roles": ["STAFF"],
+            "branch_name": "Chi nhánh Quận 1",
+        },
+        {
+            "email": "staff4@sieuthiviet.vn",
+            "full_name": "Phạm Thị Mai (Nhân viên quầy)",
+            "phone": "0903334488",
+            "address": "Chi nhánh Quận 1, TP.HCM",
+            "roles": ["STAFF"],
+            "branch_name": "Chi nhánh Quận 1",
+        },
+        {
+            "email": "staff5@sieuthiviet.vn",
+            "full_name": "Bùi Quang Huy (Nhân viên kho)",
+            "phone": "0903334499",
+            "address": "Chi nhánh Quận 1, TP.HCM",
+            "roles": ["STAFF"],
+            "branch_name": "Chi nhánh Quận 1",
+        },
+        {
+            "email": "staff6@sieuthiviet.vn",
+            "full_name": "Đặng Thùy Linh (NV Kiểm đơn)",
+            "phone": "0903334400",
+            "address": "Chi nhánh Quận 1, TP.HCM",
+            "roles": ["STAFF"],
+            "branch_name": "Chi nhánh Quận 1",
+        },
+        {
+            "email": "shipper2@sieuthiviet.vn",
+            "full_name": "Trần Quốc Việt (Shipper nội bộ)",
+            "phone": "0908123457",
+            "address": "Đội giao Siêu Thị Việt - Q1",
+            "roles": ["SHIPPER"],
+            "branch_name": "Chi nhánh Quận 1",
+        },
+        {
+            "email": "shipper3@sieuthiviet.vn",
+            "full_name": "Hoàng Văn Đức (Shipper nội bộ)",
+            "phone": "0908123458",
+            "address": "Đội giao Siêu Thị Việt - Q1",
+            "roles": ["SHIPPER"],
+            "branch_name": "Chi nhánh Quận 1",
+        },
     ]
+    max_uid = max((int(u.get("user_id") or 0) for u in db.users.find({}, {"user_id": 1, "_id": 0})), default=0)
+    db.counters.update_one({"_id": "user_id"}, {"$max": {"seq": max_uid}}, upsert=True)
     ts = now_str()
     for acc in demo_accounts:
         if db.users.find_one({"email": acc["email"]}, {"_id": 1}):
