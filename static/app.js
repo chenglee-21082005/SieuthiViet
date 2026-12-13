@@ -96,6 +96,7 @@ const state = {
   currentView: 'store',
   adminTab: 'overview',
   adminOrderFilter: '',
+  adminOrderSearch: '',
   adminStats: null,
   adminProducts: [],
   adminOrders: [],
@@ -1405,9 +1406,6 @@ function applyAdminRoleVisibility() {
   document.querySelectorAll('.admin-nav-item[data-admin-tab]').forEach((item) => {
     item.classList.toggle('hidden', !allowed.includes(item.dataset.adminTab));
   });
-  if ($('adminOrderFilterBar')) {
-    $('adminOrderFilterBar').classList.toggle('hidden', !hasPerm('orders.view'));
-  }
   if ($('adminSysNavGroup')) {
     $('adminSysNavGroup').classList.toggle('hidden', !hasPerm('users.view') && !hasPerm('shipping.view'));
   }
@@ -1723,9 +1721,6 @@ async function loadAdminOrders() {
 }
 
 function syncOrderFilterPills() {
-  $('adminOrderFilterBar').querySelectorAll('[data-order-filter]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.orderFilter === state.adminOrderFilter);
-  });
   if ($('adminOrderStatusSelect')) {
     $('adminOrderStatusSelect').value = state.adminOrderFilter || '';
   }
@@ -1823,12 +1818,29 @@ function renderOverviewPendingOrders() {
 function renderAdminOrdersList() {
   const tbody = $('adminOrdersList');
   const f = state.adminOrderFilter;
+  const q = (state.adminOrderSearch || '').trim().toLowerCase();
   const filtered = state.adminOrders.filter((o) => {
-    if (!f) return true;
-    if (f === 'PENDING_CHECK') return o.status === 'PENDING_CHECK' || o.status === 'PENDING';
-    if (f === 'STORE_CONFIRMED') return o.status === 'STORE_CONFIRMED' || o.status === 'CONFIRMED';
-    if (f === 'DISPATCH_GROUP') return o.status === 'DISPATCHED_TO_CARRIER' || o.status === 'FINDING_SHIPPER';
-    return o.status === f;
+    let statusMatch = true;
+    if (f === 'PENDING_CHECK') statusMatch = o.status === 'PENDING_CHECK' || o.status === 'PENDING';
+    else if (f === 'STORE_CONFIRMED') statusMatch = o.status === 'STORE_CONFIRMED' || o.status === 'CONFIRMED';
+    else if (f === 'DISPATCH_GROUP') statusMatch = o.status === 'DISPATCHED_TO_CARRIER' || o.status === 'FINDING_SHIPPER';
+    else if (f) statusMatch = o.status === f;
+    if (!statusMatch) return false;
+    if (!q) return true;
+    const itemNames = (o.items || []).map((it) => it.product_name || '').join(' ');
+    const haystack = [
+      `#${o.order_id}`,
+      String(o.order_id || ''),
+      o.external_order_ref || '',
+      o.source || '',
+      o.recipient_name || '',
+      o.customer_name || '',
+      o.recipient_phone || '',
+      o.tracking_code || '',
+      o.carrier_name || '',
+      itemNames,
+    ].join(' ').toLowerCase();
+    return haystack.includes(q);
   });
 
   if (filtered.length === 0) {
@@ -2004,7 +2016,7 @@ function openAdminOrderModal(orderId) {
 
     <!-- STEP 1 & 2: SIÊU THỊ KIỂM TRA & XÁC NHẬN ĐƠN -->
     <div class="order-modal-section">
-      <h4>Bước 1 &amp; 2 — Siêu thị kiểm tra mã SP, số lượng, giá, mã ưu đãi &amp; Xác nhận đơn</h4>
+      <h4>Siêu thị kiểm tra mã SP, số lượng, giá, mã ưu đãi &amp; Xác nhận đơn</h4>
       <div style="overflow-x:auto;">
         <table class="check-table" id="orderCheckTable">
           <thead>
@@ -2995,17 +3007,22 @@ function bindEvents() {
 
   // Admin sidebar tabs
   document.querySelectorAll('.admin-nav-item[data-admin-tab]').forEach((tab) => {
-    tab.onclick = () => switchAdminTab(tab.dataset.adminTab);
-  });
-
-  $('adminOrderFilterBar').querySelectorAll('[data-order-filter]').forEach((btn) => {
-    btn.onclick = () => {
-      state.adminOrderFilter = btn.dataset.orderFilter;
-      syncOrderFilterPills();
-      switchAdminTab('orders');
-      renderAdminOrdersList();
+    tab.onclick = () => {
+      if (tab.dataset.adminTab === 'orders') {
+        state.adminOrderFilter = '';
+        syncOrderFilterPills();
+        renderAdminOrdersList();
+      }
+      switchAdminTab(tab.dataset.adminTab);
     };
   });
+
+  if ($('adminOrderSearch')) {
+    $('adminOrderSearch').oninput = (e) => {
+      state.adminOrderSearch = e.target.value;
+      renderAdminOrdersList();
+    };
+  }
 
   if ($('adminOrderStatusSelect')) {
     $('adminOrderStatusSelect').onchange = (e) => {

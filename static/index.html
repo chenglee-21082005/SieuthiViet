@@ -299,14 +299,6 @@
           <span>Đơn đi chợ hộ</span>
           <span class="sidebar-badge hidden" id="sidebarPendingBadge">0</span>
         </button>
-        <div class="admin-subnav" id="adminOrderFilterBar">
-          <button type="button" class="admin-subnav-item active" data-order-filter="">Tất cả</button>
-          <button type="button" class="admin-subnav-item" data-order-filter="PENDING_CHECK">1. Chờ kiểm tra</button>
-          <button type="button" class="admin-subnav-item" data-order-filter="STORE_CONFIRMED">2. Đã xác nhận</button>
-          <button type="button" class="admin-subnav-item" data-order-filter="DISPATCH_GROUP">3. Chuyển VC / Tìm shipper</button>
-          <button type="button" class="admin-subnav-item" data-order-filter="SHIPPER_ASSIGNED">4. Đã có shipper</button>
-          <button type="button" class="admin-subnav-item" data-order-filter="SHIPPING">5. Đang giao</button>
-        </div>
 
         <button class="admin-nav-item" data-admin-tab="products">
           <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
@@ -408,16 +400,22 @@
           <div>
             <span class="section-eyebrow">QUY TRÌNH XỬ LÝ ĐƠN HÀNG</span>
             <h2>Đơn đi chợ hộ &amp; Điều phối vận chuyển</h2>
-            <p class="muted">Kiểm tra mã SP, số lượng, giá → Xác nhận → Chuyển vận chuyển tính phí ship thực → Tìm shipper.</p>
           </div>
           <div class="head-actions">
+            <input
+              type="search"
+              id="adminOrderSearch"
+              class="order-search-input"
+              placeholder="Tìm mã đơn, tên, SĐT..."
+              aria-label="Tìm kiếm đơn hàng"
+            />
             <select id="adminOrderStatusSelect" class="select-control" aria-label="Lọc trạng thái đơn hàng">
               <option value="">Tất cả trạng thái</option>
-              <option value="PENDING_CHECK">1. Chờ kiểm tra</option>
-              <option value="STORE_CONFIRMED">2. Đã xác nhận</option>
-              <option value="DISPATCH_GROUP">3. Chuyển VC / Tìm shipper</option>
-              <option value="SHIPPER_ASSIGNED">4. Đã có shipper</option>
-              <option value="SHIPPING">5. Đang giao</option>
+              <option value="PENDING_CHECK">Chờ kiểm tra</option>
+              <option value="STORE_CONFIRMED">Đã xác nhận</option>
+              <option value="DISPATCH_GROUP">Chuyển VC / Tìm shipper</option>
+              <option value="SHIPPER_ASSIGNED">Đã có shipper</option>
+              <option value="SHIPPING">Đang giao</option>
               <option value="COMPLETED">Hoàn thành</option>
               <option value="CANCELLED">Đã hủy</option>
             </select>
