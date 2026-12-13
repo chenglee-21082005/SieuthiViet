@@ -401,6 +401,7 @@ DEFAULT_SHIPPING_CONFIG = {
     "free_ship_threshold": 300000,
     "default_distance_km": 3.5,
     "carriers": [
+        {"code": "GHN", "name": "Giao Hàng Nhanh (GHN)", "base_fee": 20000, "per_km_fee": 4500},
         {"code": "AHAMOVE", "name": "Ahamove Siêu Tốc", "base_fee": 16000, "per_km_fee": 4500},
         {"code": "GRABEXPRESS", "name": "GrabExpress 2H", "base_fee": 18000, "per_km_fee": 5000},
         {"code": "LALAMOVE", "name": "Lalamove Giao Lạnh", "base_fee": 20000, "per_km_fee": 5500},

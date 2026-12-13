@@ -168,6 +168,7 @@ Khi người dùng xác nhận đặt hàng trên NutriChef, gọi endpoint này
     "total_amount": 168000,
     "carrier_code": "",
     "carrier_name": "",
+    "tracking_code": "",
     "shipper": null,
     "timeline": [
       {
@@ -215,7 +216,35 @@ GET /api/partner/orders/15
 
 ---
 
-## 6. Lấy hóa đơn của đơn hàng (`GET /api/partner/orders/{order_id}/invoice`)
+## 6. Cập nhật mã vận đơn & đồng bộ trạng thái giao hàng (`PUT` / `PATCH /api/partner/orders/{order_id}/shipping`)
+
+Khi backend đối tác (ví dụ NutriChef) tạo vận đơn trên GHN hoặc nhận webhook cập nhật trạng thái từ GHN, gọi endpoint này để ghi **mã vận đơn (`tracking_code`)**, **hãng vận chuyển (`carrier_code`, `carrier_name`)** và **trạng thái giao hàng (`status`)** ngược về đơn hàng trên Siêu Thị Việt. Hóa đơn sẽ tự động đồng bộ theo.
+
+```http
+PUT /api/partner/orders/15/shipping
+Content-Type: application/json
+```
+*(Hỗ trợ cả `PUT` và `PATCH`)*
+
+**Body (các trường đều tùy chọn, cần ít nhất 1 trường):**
+```json
+{
+  "carrier_code": "GHN",
+  "carrier_name": "Giao Hàng Nhanh (GHN)",
+  "tracking_code": "L8ABCD",
+  "actual_shipping_fee": 22000,
+  "status": "DISPATCHED_TO_CARRIER",
+  "note": "Đã tạo vận đơn GHN"
+}
+```
+- Nếu đơn đang ở `STORE_CONFIRMED` và đối tác gửi `tracking_code` / `carrier_code` mà không truyền `status`, hệ thống tự động chuyển đơn sang `DISPATCHED_TO_CARRIER`.
+- Khi nhận webhook GHN đổi trạng thái (`SHIPPING`, `COMPLETED`, `DELIVERY_FAILED`, `CANCELLED`), đối tác gửi `{ "status": "...", "note": "..." }` (có thể kèm `shipper`, `cod_collected`, `delivery_proof_url`). Nếu chuyển sang `CANCELLED` và đơn đã trừ kho trước đó, hệ thống tự động hoàn tồn kho.
+
+**Response `200 OK`**: Trả về `{ "order": { ... } }` đã cập nhật kèm `timeline`.
+
+---
+
+## 7. Lấy hóa đơn của đơn hàng (`GET /api/partner/orders/{order_id}/invoice`)
 
 Lấy hóa đơn chi tiết theo `order_id`. Hóa đơn tự động đồng bộ mỗi khi đơn hàng thay đổi (từ tạm tính → chốt đơn → đã thanh toán / hủy).
 
@@ -284,7 +313,7 @@ GET /api/partner/orders/15/invoice
 
 ---
 
-## 7. Hướng dẫn tích hợp với luồng Vận chuyển (NutriChef + GHN)
+## 8. Hướng dẫn tích hợp với luồng Vận chuyển (NutriChef + GHN)
 
 Tùy theo cách team bạn chia trách nhiệm vận chuyển:
 
@@ -297,4 +326,5 @@ Tùy theo cách team bạn chia trách nhiệm vận chuyển:
 - **Cách 2 — Backend NutriChef tự gọi GHN API (tính phí GHN, tạo đơn GHN, nhận webhook GHN)**:
   1. NutriChef gọi GHN API để tính phí ship thật, rồi truyền `distance_km` / thông tin người nhận khi gọi `POST /api/partner/orders`.
   2. Khi Siêu Thị Việt chuyển đơn sang `STORE_CONFIRMED` (đọc qua `GET /api/partner/orders/{order_id}`), Backend NutriChef kích hoạt tạo vận đơn trên GHN API (điểm lấy hàng là địa chỉ Siêu Thị Việt: `123 Nguyễn Trãi, Thanh Xuân, Hà Nội`).
-  3. NutriChef nhận webhook từ GHN để cập nhật trạng thái giao hàng trên app NutriChef.
+  3. Ngay sau khi GHN trả về `order_code`, Backend NutriChef gọi `PUT /api/partner/orders/{order_id}/shipping` để ghi `tracking_code`, `carrier_code: "GHN"`, `carrier_name`, `actual_shipping_fee` vào đơn Siêu Thị Việt.
+  4. Khi NutriChef nhận webhook từ GHN cập nhật tiến độ giao hàng, tiếp tục gọi `PUT /api/partner/orders/{order_id}/shipping` với `status` tương ứng (`SHIPPING`, `COMPLETED`, `DELIVERY_FAILED`, `CANCELLED`) để hai hệ thống luôn cùng một trạng thái.

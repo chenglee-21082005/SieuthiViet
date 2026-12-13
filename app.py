@@ -459,7 +459,7 @@ class SupermarketHandler(BaseHTTPRequestHandler):
     def send_cors_headers(self):
         origin = os.environ.get("CORS_ORIGIN", "*")
         self.send_header("Access-Control-Allow-Origin", origin)
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
     def send_json(self, status_code: int, payload):
@@ -556,6 +556,13 @@ class SupermarketHandler(BaseHTTPRequestHandler):
         self.handle_api_post(parsed.path)
 
     def do_PUT(self):
+        parsed = urlparse(self.path)
+        if not parsed.path.startswith("/api/"):
+            self.send_json(404, {"error": "Not found"})
+            return
+        self.handle_api_put(parsed.path)
+
+    def do_PATCH(self):
         parsed = urlparse(self.path)
         if not parsed.path.startswith("/api/"):
             self.send_json(404, {"error": "Not found"})
@@ -1354,6 +1361,7 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                 "total_amount": quote["estimated_total"],
                 "carrier_code": "",
                 "carrier_name": "",
+                "tracking_code": "",
                 "shipper": None,
                 "stock_deducted": False,
                 "status": "PENDING_CHECK",
@@ -1430,6 +1438,7 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                 "total_amount": quote["estimated_total"],
                 "carrier_code": "",
                 "carrier_name": "",
+                "tracking_code": "",
                 "shipper": None,
                 "stock_deducted": False,
                 "status": "PENDING_CHECK",
@@ -2048,6 +2057,160 @@ class SupermarketHandler(BaseHTTPRequestHandler):
             db = get_db()
         except Exception as exc:
             self.send_json(500, {"error": f"Lỗi kết nối MongoDB: {exc}"})
+            return
+
+        m_partner_ship = re.fullmatch(r"/api/partner/orders/(\d+)/shipping", path)
+        if m_partner_ship:
+            oid = int(m_partner_ship.group(1))
+            order = db.orders.find_one({"order_id": oid}, {"_id": 0})
+            if not order:
+                self.send_json(404, {"error": "Không tìm thấy đơn hàng."})
+                return
+
+            old_status = str(order.get("status") or "PENDING_CHECK").upper()
+            if old_status == "CANCELLED":
+                self.send_json(400, {"error": "Đơn hàng đã bị hủy, không thể cập nhật vận chuyển."})
+                return
+
+            has_tracking = "tracking_code" in body
+            has_carrier_code = "carrier_code" in body
+            has_carrier_name = "carrier_name" in body
+            has_fee = "actual_shipping_fee" in body and body.get("actual_shipping_fee") not in (None, "")
+            has_status = "status" in body and bool(str(body.get("status") or "").strip())
+            has_shipper = "shipper" in body and isinstance(body.get("shipper"), dict)
+            note = str(body.get("note") or "").strip()
+
+            if not any([has_tracking, has_carrier_code, has_carrier_name, has_fee, has_status, has_shipper, note]):
+                self.send_json(400, {"error": "Không có thông tin vận chuyển nào để cập nhật."})
+                return
+
+            new_status = old_status
+            if has_status:
+                req_status = str(body.get("status") or "").strip().upper()
+                if req_status not in VALID_ORDER_STATUS:
+                    self.send_json(400, {"error": "Trạng thái đơn hàng không hợp lệ."})
+                    return
+                if old_status == "PENDING_CHECK" and req_status != "CANCELLED":
+                    self.send_json(400, {"error": "Cần xác nhận đơn tại siêu thị trước khi cập nhật trạng thái vận chuyển."})
+                    return
+                new_status = req_status
+            elif old_status == "PENDING_CHECK" and (has_tracking or has_carrier_code or has_carrier_name or has_shipper):
+                self.send_json(400, {"error": "Cần xác nhận đơn tại siêu thị trước khi gắn mã vận đơn."})
+                return
+            elif (has_tracking or has_carrier_code) and old_status in ("STORE_CONFIRMED", "CONFIRMED"):
+                new_status = "DISPATCHED_TO_CARRIER"
+
+            updates = {}
+            tracking_code = str(order.get("tracking_code") or "").strip()
+            if has_tracking:
+                tracking_code = str(body.get("tracking_code") or "").strip()
+                updates["tracking_code"] = tracking_code
+
+            config = get_shipping_config(db)
+            carrier_code = str(order.get("carrier_code") or "").strip().upper()
+            if has_carrier_code:
+                carrier_code = str(body.get("carrier_code") or "").strip().upper()
+                updates["carrier_code"] = carrier_code
+
+            carrier_name = str(order.get("carrier_name") or "").strip()
+            if has_carrier_name:
+                carrier_name = str(body.get("carrier_name") or "").strip()
+                updates["carrier_name"] = carrier_name
+            elif has_carrier_code and carrier_code:
+                matched_name = ""
+                for c in config.get("carriers") or []:
+                    if c.get("code") == carrier_code:
+                        matched_name = c.get("name") or ""
+                        break
+                if not matched_name and carrier_code == "GHN":
+                    matched_name = "Giao Hàng Nhanh (GHN)"
+                carrier_name = matched_name or carrier_code
+                updates["carrier_name"] = carrier_name
+
+            if has_fee:
+                try:
+                    actual_ship = max(0, int(body.get("actual_shipping_fee")))
+                except (TypeError, ValueError):
+                    self.send_json(400, {"error": "actual_shipping_fee không hợp lệ."})
+                    return
+                confirmed_subtotal = int(order.get("confirmed_subtotal") or order.get("estimated_subtotal") or order.get("total_amount") or 0)
+                _, discount_amt, _ = calculate_promo_discount(order.get("promo_code", ""), confirmed_subtotal, actual_ship, config)
+                updates["actual_shipping_fee"] = actual_ship
+                updates["discount_amount"] = discount_amt
+                updates["total_amount"] = max(0, confirmed_subtotal - discount_amt + actual_ship)
+
+            if has_shipper:
+                raw_shipper = body.get("shipper") or {}
+                updates["shipper"] = {
+                    "name": str(raw_shipper.get("name") or "").strip(),
+                    "phone": str(raw_shipper.get("phone") or "").strip(),
+                    "vehicle_plate": str(raw_shipper.get("vehicle_plate") or "").strip(),
+                }
+
+            was_deducted = bool(order.get("stock_deducted", old_status not in ("PENDING_CHECK", "CANCELLED")))
+            stock_deducted_after = was_deducted
+            if old_status != "CANCELLED" and new_status == "CANCELLED" and was_deducted:
+                for it in order.get("items") or []:
+                    db.products.update_one(
+                        {"product_id": int(it["product_id"])},
+                        {"$inc": {"stock": int(it["quantity"])}},
+                    )
+                stock_deducted_after = False
+
+            ts = now_str()
+            if new_status == "COMPLETED":
+                if not order.get("completed_at"):
+                    updates["completed_at"] = ts
+                if "cod_collected" in body and body.get("cod_collected") not in (None, ""):
+                    try:
+                        updates["cod_collected"] = max(0, int(body.get("cod_collected")))
+                    except (TypeError, ValueError):
+                        pass
+                if "delivery_proof_url" in body:
+                    updates["delivery_proof_url"] = str(body.get("delivery_proof_url") or "").strip()
+
+            updates["status"] = new_status
+            updates["stock_deducted"] = stock_deducted_after
+
+            timeline = list(order.get("timeline") or [])
+            carrier_display = carrier_name or carrier_code or "đơn vị vận chuyển"
+            if has_tracking and tracking_code:
+                label = f"Cập nhật vận đơn {carrier_display}: {tracking_code}"
+            elif new_status != old_status:
+                status_labels = {
+                    "DISPATCHED_TO_CARRIER": f"Chuyển đơn qua đơn vị vận chuyển: {carrier_display}",
+                    "FINDING_SHIPPER": f"Đang tìm tài xế trên {carrier_display}",
+                    "SHIPPER_ASSIGNED": f"Đã có tài xế nhận đơn ({carrier_display})",
+                    "SHIPPING": "Đơn hàng đang được giao đến khách",
+                    "COMPLETED": "Đơn hàng đã giao hoàn tất",
+                    "DELIVERY_FAILED": "Giao hàng thất bại",
+                    "CANCELLED": "Đơn hàng đã bị hủy từ đối tác",
+                }
+                label = status_labels.get(new_status, f"Cập nhật trạng thái vận chuyển: {new_status}")
+            else:
+                label = f"Cập nhật thông tin vận chuyển ({carrier_display})"
+
+            note_parts = []
+            if tracking_code and not has_tracking:
+                note_parts.append(f"Mã vận đơn: {tracking_code}")
+            if has_fee:
+                note_parts.append(f"Phí ship thực tế: {updates['actual_shipping_fee']:,}₫")
+            if note:
+                note_parts.append(note)
+
+            timeline.append({
+                "step": new_status,
+                "label": label,
+                "at": ts,
+                "note": " — ".join(note_parts),
+            })
+            updates["timeline"] = timeline
+
+            db.orders.update_one({"order_id": oid}, {"$set": updates})
+            updated = db.orders.find_one({"order_id": oid}, {"_id": 0})
+            upsert_invoice_for_order(db, updated, issued_by=f"Đối tác {updated.get('source', 'NUTRICHEF')}")
+            updated = db.orders.find_one({"order_id": oid}, {"_id": 0})
+            self.send_json(200, {"order": updated})
             return
 
         m_cart = re.fullmatch(r"/api/cart/(\d+)", path)

@@ -1075,15 +1075,15 @@ function renderOrderCard(o, isAdmin = false) {
           ${UI_ICONS.truck}
           <strong>Shipper: ${escapeHtml(o.shipper.name)}</strong> (${escapeHtml(o.shipper.phone)}) — Biển số: ${escapeHtml(o.shipper.vehicle_plate || 'Chưa cập nhật')}
         </span>
-        <span>${escapeHtml(o.carrier_name || '')}</span>
+        <span>${escapeHtml(o.carrier_name || '')}${o.tracking_code ? ` • Mã vận đơn: <strong>${escapeHtml(o.tracking_code)}</strong>` : ''}</span>
       </div>
     `
-    : o.carrier_name
+    : o.carrier_name || o.tracking_code
       ? `
         <div class="shipper-banner">
           <span style="display:inline-flex; align-items:center; gap:7px;">
             ${UI_ICONS.truck}
-            Đơn vị vận chuyển: <strong>${escapeHtml(o.carrier_name)}</strong> — Đang điều phối tìm shipper nhận đơn...
+            Đơn vị vận chuyển: <strong>${escapeHtml(o.carrier_name || o.carrier_code || 'Đối tác')}</strong>${o.tracking_code ? ` — Mã vận đơn: <strong>${escapeHtml(o.tracking_code)}</strong>` : ' — Đang điều phối tìm shipper nhận đơn...'}
           </span>
           <span>Ship thực: ${formatVND(actualShip ?? estShip)}</span>
         </div>
@@ -1854,9 +1854,9 @@ function renderAdminOrdersList() {
         ? `Ship thực: ${formatVND(o.actual_shipping_fee)}`
         : `Ship dự kiến: ${formatVND(o.estimated_shipping_fee ?? 0)}`;
       const carrierLine = o.shipper
-        ? `<div class="order-cell-main">${escapeHtml(o.shipper.name)}</div><div class="order-cell-sub">${escapeHtml(o.carrier_name || '')} • ${escapeHtml(o.shipper.phone)}</div>`
-        : o.carrier_name
-          ? `<div class="order-cell-main">${escapeHtml(o.carrier_name)}</div><div class="order-cell-sub">Đang tìm shipper...</div>`
+        ? `<div class="order-cell-main">${escapeHtml(o.shipper.name)}</div><div class="order-cell-sub">${escapeHtml(o.carrier_name || '')}${o.tracking_code ? ` • ${escapeHtml(o.tracking_code)}` : ''} • ${escapeHtml(o.shipper.phone)}</div>`
+        : o.carrier_name || o.tracking_code
+          ? `<div class="order-cell-main">${escapeHtml(o.carrier_name || o.carrier_code || 'Đối tác')}</div><div class="order-cell-sub">${o.tracking_code ? `Mã vận đơn: ${escapeHtml(o.tracking_code)}` : 'Đang tìm shipper...'}</div>`
           : `<span class="muted">Chưa chuyển VC</span>`;
 
       const canCancel = !['COMPLETED', 'CANCELLED'].includes(o.status);
