@@ -312,7 +312,7 @@
 
         <button class="admin-nav-item" data-admin-tab="shifts">
           <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/></svg>
-          <span>Phân ca nhân viên</span>
+          <span id="shiftsNavLabel">Phân ca nhân viên</span>
         </button>
 
         <div class="admin-nav-group" id="adminSysNavGroup">HỆ THỐNG &amp; ĐỐI TÁC</div>
@@ -342,9 +342,8 @@
       <section id="adminTabOverview" class="admin-panel">
         <div class="section-head">
           <div>
-            <span class="section-eyebrow">ADMIN WORKSPACE</span>
+            <span class="section-eyebrow" id="overviewWorkspaceEyebrow">VẬN HÀNH SIÊU THỊ</span>
             <h2>Tổng quan vận hành Siêu Thị Việt</h2>
-            <p class="muted">Theo dõi luồng đơn đi chợ hộ từ NutriChef, kiểm tra kho, chuyển vận chuyển và điều phối shipper.</p>
           </div>
           <div class="head-actions">
             <button class="btn btn-outline" id="simulateOrderOverviewBtn">
@@ -356,19 +355,8 @@
 
         <div class="kpi-grid" id="adminStatsGrid"></div>
 
-        <!-- Visual Workflow Map -->
-        <div class="workflow-board">
-          <div class="workflow-board-head">
-            <div>
-              <h3>Luồng xử lý đơn đi chợ hộ (NutriChef → Siêu Thị Việt → Shipper)</h3>
-              <p class="muted">Nhấn vào từng công đoạn để lọc nhanh danh sách đơn hàng tương ứng.</p>
-            </div>
-          </div>
-          <div class="workflow-stages" id="workflowStagesGrid"></div>
-        </div>
-
         <!-- Quick Action Table: Active orders needing immediate attention -->
-        <div class="workflow-board" style="margin-top: 20px;">
+        <div class="workflow-board">
           <div class="workflow-board-head" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
             <div>
               <h3>Đơn hàng đang cần xử lý</h3>
@@ -497,11 +485,13 @@
           <div>
             <span class="section-eyebrow">PHÂN QUYỀN HỆ THỐNG (RBAC)</span>
             <h2>Tài khoản &amp; Phân quyền Nhân sự</h2>
-            <p class="muted">SuperAdmin quản lý toàn bộ nhân sự và phân quyền: SUPERADMIN, BRANCH_MANAGER, SHIFT_MANAGER, STAFF, SHIPPER, USER.</p>
           </div>
           <div class="head-actions">
             <button class="btn btn-primary btn-sm" id="adminAddUserBtn">+ Thêm nhân viên</button>
           </div>
+        </div>
+        <div class="admin-toolbar">
+          <input type="search" id="adminUserSearch" placeholder="Tìm theo tên, email, chi nhánh, vai trò..." aria-label="Tìm kiếm tài khoản" />
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -527,7 +517,6 @@
           <div>
             <span class="section-eyebrow">TÍCH HỢP APP NUTRICHEF &amp; ĐƠN VỊ VẬN CHUYỂN</span>
             <h2>Cấu hình phí ship dự kiến &amp; Test Báo giá</h2>
-            <p class="muted">Thiết lập công thức tính tạm phí vận chuyển dự kiến khi app NutriChef gọi API báo giá sang Siêu Thị Việt.</p>
           </div>
         </div>
 
@@ -626,12 +615,14 @@
         <div class="section-head">
           <div>
             <span class="section-eyebrow">ĐIỀU PHỐI NHÂN SỰ THEO CA</span>
-            <h2>Phân ca làm việc nhân viên</h2>
-            <p class="muted">Quản lý ca, Quản lý chi nhánh và SuperAdmin phân công lịch trực cho nhân viên quầy &amp; shipper; nhân viên theo dõi và chấm công ca của mình.</p>
+            <h2 id="shiftsTabTitle">Phân ca làm việc nhân viên</h2>
           </div>
           <div class="head-actions">
             <input type="date" id="shiftFilterDate" class="filter-input" />
-            <button class="btn btn-outline btn-sm" id="refreshShiftsBtn">Làm mới</button>
+            <button class="btn btn-outline btn-sm" id="refreshShiftsBtn">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              Làm mới
+            </button>
           </div>
         </div>
 
@@ -670,6 +661,10 @@
           </form>
         </div>
 
+        <div class="admin-toolbar">
+          <input type="search" id="adminShiftSearch" placeholder="Tìm theo tên nhân viên, mã ca, vị trí..." aria-label="Tìm kiếm lịch ca" />
+        </div>
+
         <div class="table-wrap">
           <table class="data-table">
             <thead>
@@ -695,11 +690,17 @@
           <div>
             <span class="section-eyebrow">NHÂN VIÊN GIAO HÀNG SIÊU THỊ</span>
             <h2>Điều phối &amp; Giao nhận đơn hàng</h2>
-            <p class="muted">Nhận đơn nội bộ, đối chiếu/quét mã đơn tại quầy xuất kho, thu tiền COD hoặc báo giao thất bại kèm minh chứng.</p>
           </div>
           <div class="head-actions">
-            <button class="btn btn-outline btn-sm" id="refreshShipperOrdersBtn">Làm mới danh sách</button>
+            <button class="btn btn-outline btn-sm" id="refreshShipperOrdersBtn">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+              Làm mới
+            </button>
           </div>
+        </div>
+
+        <div class="admin-toolbar">
+          <input type="search" id="shipperOrderSearch" placeholder="Tìm mã đơn, tên khách, SĐT, địa chỉ..." aria-label="Tìm kiếm đơn giao hàng" />
         </div>
 
         <div class="workflow-board">

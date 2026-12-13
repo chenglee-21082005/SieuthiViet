@@ -1424,6 +1424,18 @@ function applyAdminRoleVisibility() {
   if ($('shiftCreateCard')) {
     $('shiftCreateCard').classList.toggle('hidden', !hasPerm('shifts.manage'));
   }
+  const canManageShifts = hasPerm('shifts.manage');
+  if ($('shiftsNavLabel')) {
+    $('shiftsNavLabel').textContent = canManageShifts ? 'Phân ca nhân viên' : 'Lịch làm việc';
+  }
+  if ($('shiftsTabTitle')) {
+    $('shiftsTabTitle').textContent = canManageShifts ? 'Phân ca làm việc nhân viên' : 'Lịch làm việc của tôi';
+  }
+  if ($('overviewWorkspaceEyebrow') && state.user) {
+    const rawRole = state.user.primary_role || ((state.user.roles_list && state.user.roles_list[0]) || '');
+    const roleLabel = ROLE_LABELS[rawRole] || 'VẬN HÀNH SIÊU THỊ';
+    $('overviewWorkspaceEyebrow').textContent = roleLabel.toUpperCase();
+  }
   const shipSubmitBtn = document.querySelector('#shippingConfigForm button[type="submit"]');
   if (shipSubmitBtn) {
     shipSubmitBtn.classList.toggle('hidden', !hasPerm('shipping.manage'));
@@ -1483,66 +1495,6 @@ async function loadAdminStats() {
         <div class="kpi-sub">${stats.low_stock} mặt hàng tồn kho ≤ 10</div>
       </div>
     `;
-
-    const stages = [
-      {
-        step: 'Bước 1',
-        filter: 'PENDING_CHECK',
-        count: stats.pending_check || 0,
-        title: 'Chờ siêu thị kiểm tra',
-        desc: 'Đơn từ NutriChef đổ về kèm giá dự kiến, chờ đối chiếu số lượng, giá, mã SP.',
-      },
-      {
-        step: 'Bước 2',
-        filter: 'STORE_CONFIRMED',
-        count: stats.store_confirmed || 0,
-        title: 'Siêu thị đã xác nhận',
-        desc: 'Đã chốt giá & trừ kho, sẵn sàng chuyển sang bên vận chuyển tính phí ship thực.',
-      },
-      {
-        step: 'Bước 3 & 4',
-        filter: 'DISPATCH_GROUP',
-        count: stats.finding_shipper || 0,
-        title: 'Chuyển VC / Tìm shipper',
-        desc: 'Đã tính phí ship thực với đối tác vận chuyển và đang tìm tài xế nhận đơn.',
-      },
-      {
-        step: 'Bước 5',
-        filter: 'SHIPPING',
-        count: stats.in_delivery || 0,
-        title: 'Shipper nhận & Đang giao',
-        desc: 'Tài xế đã nhận đơn tại siêu thị và đang giao tận tay khách hàng.',
-      },
-      {
-        step: 'Bước 6',
-        filter: 'COMPLETED',
-        count: stats.completed_orders || 0,
-        title: 'Hoàn thành',
-        desc: 'Giao hàng thành công và hoàn tất đối soát đơn hàng.',
-      },
-    ];
-
-    $('workflowStagesGrid').innerHTML = stages
-      .map(
-        (s) => `
-          <button type="button" class="workflow-stage-card" data-jump-filter="${s.filter}">
-            <div class="stage-step-num">${s.step}</div>
-            <div class="stage-count">${s.count}</div>
-            <div class="stage-title">${s.title}</div>
-            <div class="stage-desc">${s.desc}</div>
-          </button>
-        `
-      )
-      .join('');
-
-    $('workflowStagesGrid').querySelectorAll('[data-jump-filter]').forEach((btn) => {
-      btn.onclick = () => {
-        state.adminOrderFilter = btn.dataset.jumpFilter;
-        syncOrderFilterPills();
-        switchAdminTab('orders');
-        renderAdminOrdersList();
-      };
-    });
   } catch (err) {
     showToast(err.message, true);
   }
@@ -1796,6 +1748,8 @@ function renderOverviewPendingOrders() {
       const itemsCount = (o.items || []).length;
       const firstItem = (o.items || [])[0]?.product_name || '';
       const statusLabel = ORDER_STATUS_LABELS[o.status] || o.status;
+      const primaryActionHtml = getOrderPrimaryActionHtml(o);
+      const showDetailBtn = !primaryActionHtml.includes('>Xem chi tiết<');
       return `
         <tr>
           <td>
@@ -1817,8 +1771,8 @@ function renderOverviewPendingOrders() {
           <td><span class="status-pill status-${escapeHtml(o.status)}">${escapeHtml(statusLabel)}</span></td>
           <td>
             <div class="table-actions-cell">
-              ${getOrderPrimaryActionHtml(o)}
-              <button class="btn btn-light btn-xs" data-open-order="${o.order_id}">Chi tiết</button>
+              ${primaryActionHtml}
+              ${showDetailBtn ? `<button class="btn btn-light btn-xs" data-open-order="${o.order_id}">Chi tiết</button>` : ''}
             </div>
           </td>
         </tr>
@@ -1883,6 +1837,8 @@ function renderAdminOrdersList() {
           : `<span class="muted">Chưa chuyển VC</span>`;
 
       const canCancel = !['COMPLETED', 'CANCELLED'].includes(o.status);
+      const primaryActionHtml = getOrderPrimaryActionHtml(o);
+      const showExtraDetail = !primaryActionHtml.includes('>Xem chi tiết<') && !['PENDING_CHECK', 'PENDING', 'STORE_CONFIRMED', 'CONFIRMED', 'DISPATCHED_TO_CARRIER', 'FINDING_SHIPPER', 'COMPLETED', 'CANCELLED'].includes(o.status);
 
       return `
         <tr>
@@ -1908,9 +1864,9 @@ function renderAdminOrdersList() {
           </td>
           <td>
             <div class="table-actions-cell">
-              ${getOrderPrimaryActionHtml(o)}
+              ${primaryActionHtml}
               <button class="btn btn-outline btn-xs" data-admin-invoice="${o.order_id}">Hóa đơn</button>
-              ${!['PENDING_CHECK', 'PENDING', 'STORE_CONFIRMED', 'CONFIRMED', 'DISPATCHED_TO_CARRIER', 'FINDING_SHIPPER', 'COMPLETED', 'CANCELLED'].includes(o.status) ? `<button class="btn btn-light btn-xs" data-open-order="${o.order_id}">Chi tiết</button>` : ''}
+              ${showExtraDetail ? `<button class="btn btn-light btn-xs" data-open-order="${o.order_id}">Chi tiết</button>` : ''}
               ${canCancel ? `<button class="btn btn-danger btn-xs" data-quick-status="${o.order_id}" data-next-status="CANCELLED">Hủy</button>` : ''}
             </div>
           </td>
@@ -2405,86 +2361,115 @@ async function loadAdminShifts() {
       $('shiftDateInput').value = new Date().toISOString().slice(0, 10);
     }
 
-    if (!shifts || !shifts.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center; padding:18px;">Chưa có lịch phân ca nào.</td></tr>';
-      return;
-    }
-
-    const statusLabels = {
-      SCHEDULED: 'Đã phân ca',
-      CHECKED_IN: 'Đang trực',
-      COMPLETED: 'Hoàn thành',
-      ABSENT: 'Vắng mặt',
-    };
-
-    tbody.innerHTML = shifts
-      .map((sh) => {
-        const stLabel = statusLabels[sh.status] || sh.status;
-        const actions = [];
-        if (sh.status === 'SCHEDULED') {
-          actions.push(`<button class="btn btn-primary btn-xs" data-shift-status="${sh.shift_id}" data-next="CHECKED_IN">Nhận ca</button>`);
-        } else if (sh.status === 'CHECKED_IN') {
-          actions.push(`<button class="btn btn-accent btn-xs" data-shift-status="${sh.shift_id}" data-next="COMPLETED">Kết ca</button>`);
-        }
-        if (can_manage && sh.status === 'SCHEDULED') {
-          actions.push(`<button class="btn btn-light btn-xs" data-shift-status="${sh.shift_id}" data-next="ABSENT">Vắng</button>`);
-        }
-        if (can_manage) {
-          actions.push(`<button class="btn btn-danger btn-xs" data-shift-del="${sh.shift_id}">Xóa</button>`);
-        }
-        return `
-          <tr>
-            <td><strong>#${sh.shift_id}</strong></td>
-            <td>${escapeHtml(sh.work_date)}</td>
-            <td>${escapeHtml(sh.shift_label)}</td>
-            <td>
-              <div><strong>${escapeHtml(sh.staff_name)}</strong></div>
-              <div class="muted" style="font-size:0.78rem;">${escapeHtml(ROLE_LABELS[sh.staff_role] || sh.staff_role)}</div>
-            </td>
-            <td>
-              <div>${escapeHtml(sh.station || '')}</div>
-              ${sh.note ? `<div class="muted" style="font-size:0.78rem;">${escapeHtml(sh.note)}</div>` : ''}
-            </td>
-            <td><span class="status-pill">${escapeHtml(stLabel)}</span></td>
-            <td>${escapeHtml(sh.assigned_by || '')}</td>
-            <td><div class="table-actions-cell">${actions.join('')}</div></td>
-          </tr>
-        `;
-      })
-      .join('');
-
-    tbody.querySelectorAll('[data-shift-status]').forEach((btn) => {
-      btn.onclick = async () => {
-        const sid = Number(btn.dataset.shiftStatus);
-        const nextSt = btn.dataset.next;
-        try {
-          await apiFetch(`/api/admin/shifts/${sid}/status`, {
-            method: 'PUT',
-            body: JSON.stringify({ status: nextSt }),
-          });
-          showToast(`Đã cập nhật trạng thái ca #${sid}.`);
-          loadAdminShifts();
-        } catch (err) {
-          showToast(err.message, true);
-        }
-      };
-    });
-
-    tbody.querySelectorAll('[data-shift-del]').forEach((btn) => {
-      btn.onclick = async () => {
-        const sid = Number(btn.dataset.shiftDel);
-        try {
-          await apiFetch(`/api/admin/shifts/${sid}`, { method: 'DELETE' });
-          showToast(`Đã xóa ca #${sid}.`);
-          loadAdminShifts();
-        } catch (err) {
-          showToast(err.message, true);
-        }
-      };
-    });
+    state.adminShifts = shifts || [];
+    state.adminShiftsCanManage = !!can_manage;
+    renderAdminShiftsTable();
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="8" class="form-error">${escapeHtml(err.message)}</td></tr>`;
   }
+}
+
+function renderAdminShiftsTable() {
+  const tbody = $('adminShiftsTbody');
+  if (!tbody) return;
+  const shifts = state.adminShifts || [];
+  const can_manage = !!state.adminShiftsCanManage;
+  const q = ($('adminShiftSearch')?.value || '').trim().toLowerCase();
+
+  const filtered = shifts.filter((sh) => {
+    if (!q) return true;
+    const roleText = ROLE_LABELS[sh.staff_role] || sh.staff_role || '';
+    const hay = [
+      `#${sh.shift_id}`,
+      String(sh.shift_id || ''),
+      sh.work_date || '',
+      sh.shift_label || '',
+      sh.staff_name || '',
+      roleText,
+      sh.station || '',
+      sh.note || '',
+      sh.assigned_by || '',
+    ].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center; padding:18px;">Chưa có lịch phân ca nào.</td></tr>';
+    return;
+  }
+
+  const statusLabels = {
+    SCHEDULED: 'Đã phân ca',
+    CHECKED_IN: 'Đang trực',
+    COMPLETED: 'Hoàn thành',
+    ABSENT: 'Vắng mặt',
+  };
+
+  tbody.innerHTML = filtered
+    .map((sh) => {
+      const stLabel = statusLabels[sh.status] || sh.status;
+      const actions = [];
+      if (sh.status === 'SCHEDULED') {
+        actions.push(`<button class="btn btn-primary btn-xs" data-shift-status="${sh.shift_id}" data-next="CHECKED_IN">Nhận ca</button>`);
+      } else if (sh.status === 'CHECKED_IN') {
+        actions.push(`<button class="btn btn-accent btn-xs" data-shift-status="${sh.shift_id}" data-next="COMPLETED">Kết ca</button>`);
+      }
+      if (can_manage && sh.status === 'SCHEDULED') {
+        actions.push(`<button class="btn btn-light btn-xs" data-shift-status="${sh.shift_id}" data-next="ABSENT">Vắng</button>`);
+      }
+      if (can_manage) {
+        actions.push(`<button class="btn btn-danger btn-xs" data-shift-del="${sh.shift_id}">Xóa</button>`);
+      }
+      return `
+        <tr>
+          <td><strong>#${sh.shift_id}</strong></td>
+          <td>${escapeHtml(sh.work_date)}</td>
+          <td>${escapeHtml(sh.shift_label)}</td>
+          <td>
+            <div><strong>${escapeHtml(sh.staff_name)}</strong></div>
+            <div class="muted" style="font-size:0.78rem;">${escapeHtml(ROLE_LABELS[sh.staff_role] || sh.staff_role)}</div>
+          </td>
+          <td>
+            <div>${escapeHtml(sh.station || '')}</div>
+            ${sh.note ? `<div class="muted" style="font-size:0.78rem;">${escapeHtml(sh.note)}</div>` : ''}
+          </td>
+          <td><span class="status-pill">${escapeHtml(stLabel)}</span></td>
+          <td>${escapeHtml(sh.assigned_by || '')}</td>
+          <td><div class="table-actions-cell">${actions.join('')}</div></td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  tbody.querySelectorAll('[data-shift-status]').forEach((btn) => {
+    btn.onclick = async () => {
+      const sid = Number(btn.dataset.shiftStatus);
+      const nextSt = btn.dataset.next;
+      try {
+        await apiFetch(`/api/admin/shifts/${sid}/status`, {
+          method: 'PUT',
+          body: JSON.stringify({ status: nextSt }),
+        });
+        showToast(`Đã cập nhật trạng thái ca #${sid}.`);
+        loadAdminShifts();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+  });
+
+  tbody.querySelectorAll('[data-shift-del]').forEach((btn) => {
+    btn.onclick = async () => {
+      const sid = Number(btn.dataset.shiftDel);
+      try {
+        await apiFetch(`/api/admin/shifts/${sid}`, { method: 'DELETE' });
+        showToast(`Đã xóa ca #${sid}.`);
+        loadAdminShifts();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+  });
 }
 
 async function submitShiftAssign(e) {
@@ -2511,10 +2496,40 @@ async function submitShiftAssign(e) {
 async function loadAdminUsers() {
   const data = await apiFetch('/api/admin/users');
   state.adminUsers = data.users || [];
+  renderAdminUsersTable();
+}
+
+function renderAdminUsersTable() {
+  const tbody = $('adminUsersTbody');
+  if (!tbody) return;
   const canAssignRole = hasPerm('users.assign_role');
   const canToggleStatus = hasPerm('users.status');
+  const q = ($('adminUserSearch')?.value || '').trim().toLowerCase();
 
-  $('adminUsersTbody').innerHTML = state.adminUsers
+  const filtered = (state.adminUsers || []).filter((u) => {
+    if (!q) return true;
+    const primaryRole = u.primary_role || ((u.roles_list && u.roles_list[0]) || 'USER');
+    const normalizedPrimary = primaryRole === 'ADMIN' ? 'SUPERADMIN' : primaryRole;
+    const roleLabel = ROLE_LABELS[normalizedPrimary] || u.roles || '';
+    const hay = [
+      `#${u.user_id}`,
+      String(u.user_id || ''),
+      u.full_name || '',
+      u.email || '',
+      u.branch_name || '',
+      normalizedPrimary,
+      roleLabel,
+      u.status || '',
+    ].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center; padding:18px;">Không tìm thấy tài khoản phù hợp.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered
     .map((u) => {
       const isSelf = state.user && u.user_id === state.user.user_id;
       const nextStatus = u.status === 'ACTIVE' ? 'BLOCKED' : 'ACTIVE';
@@ -2615,10 +2630,30 @@ function renderShipperOrders() {
   const availBox = $('shipperAvailableOrdersBox');
   if (!myBox || !availBox) return;
 
-  if (state.shipperMyOrders.length === 0) {
-    myBox.innerHTML = '<div class="muted" style="padding:16px;">Bạn chưa có đơn hàng nào được phân công.</div>';
+  const q = ($('shipperOrderSearch')?.value || '').trim().toLowerCase();
+  const matchOrder = (o) => {
+    if (!q) return true;
+    const orderCode = o.order_code || `SV-${o.order_id}`;
+    const itemsText = (o.items || []).map((it) => it.product_name || '').join(' ');
+    const hay = [
+      `#${o.order_id}`,
+      String(o.order_id || ''),
+      orderCode,
+      o.recipient_name || '',
+      o.phone || '',
+      o.shipping_address || '',
+      itemsText,
+    ].join(' ').toLowerCase();
+    return hay.includes(q);
+  };
+
+  const myOrders = (state.shipperMyOrders || []).filter(matchOrder);
+  const availOrders = (state.shipperAvailableOrders || []).filter(matchOrder);
+
+  if (myOrders.length === 0) {
+    myBox.innerHTML = `<div class="muted" style="padding:16px;">${q ? 'Không tìm thấy đơn hàng phù hợp.' : 'Bạn chưa có đơn hàng nào được phân công.'}</div>`;
   } else {
-    myBox.innerHTML = state.shipperMyOrders
+    myBox.innerHTML = myOrders
       .map((o) => {
         const orderCode = o.order_code || `SV-${o.order_id}`;
         const itemsHtml = (o.items || [])
@@ -2659,10 +2694,10 @@ function renderShipperOrders() {
       .join('');
   }
 
-  if (state.shipperAvailableOrders.length === 0) {
-    availBox.innerHTML = '<div class="muted" style="padding:16px;">Hiện không có đơn nội bộ nào đang chờ shipper nhận.</div>';
+  if (availOrders.length === 0) {
+    availBox.innerHTML = `<div class="muted" style="padding:16px;">${q ? 'Không tìm thấy đơn hàng phù hợp.' : 'Hiện không có đơn nội bộ nào đang chờ shipper nhận.'}</div>`;
   } else {
-    availBox.innerHTML = state.shipperAvailableOrders
+    availBox.innerHTML = availOrders
       .map((o) => {
         const orderCode = o.order_code || `SV-${o.order_id}`;
         return `
@@ -3008,6 +3043,8 @@ function bindEvents() {
   if ($('shiftAssignForm')) $('shiftAssignForm').onsubmit = submitShiftAssign;
   if ($('refreshShiftsBtn')) $('refreshShiftsBtn').onclick = loadAdminShifts;
   if ($('shiftFilterDate')) $('shiftFilterDate').onchange = loadAdminShifts;
+  if ($('adminShiftSearch')) $('adminShiftSearch').oninput = renderAdminShiftsTable;
+  if ($('adminUserSearch')) $('adminUserSearch').oninput = renderAdminUsersTable;
 
   // Modals close
   $('closeProductModal').onclick = () => $('productModal').classList.add('hidden');
@@ -3066,6 +3103,9 @@ function bindEvents() {
   $('simulateOrderOverviewBtn').onclick = simulateNutriChefOrder;
   if ($('refreshShipperOrdersBtn')) {
     $('refreshShipperOrdersBtn').onclick = loadShipperOrders;
+  }
+  if ($('shipperOrderSearch')) {
+    $('shipperOrderSearch').oninput = renderShipperOrders;
   }
 
   $('adminAddProductBtn').onclick = () => openAdminProductModal(null);

@@ -1379,7 +1379,7 @@ body {
 }
 
 .order-search-input {
-  width: 220px;
+  width: 340px;
   max-width: 100%;
   padding: 9px 14px;
   border-radius: 10px;
@@ -1730,8 +1730,8 @@ body {
 }
 
 .admin-toolbar input {
-  flex: 1;
-  min-width: 240px;
+  width: 340px;
+  max-width: 100%;
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid var(--border-strong);
