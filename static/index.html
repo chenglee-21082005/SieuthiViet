@@ -305,11 +305,6 @@
           <span>Sản phẩm &amp; Kho</span>
         </button>
 
-        <button class="admin-nav-item" data-admin-tab="shipper">
-          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>
-          <span>Giao hàng (Shipper)</span>
-        </button>
-
         <button class="admin-nav-item" data-admin-tab="shifts">
           <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/></svg>
           <span id="shiftsNavLabel">Phân ca nhân viên</span>
@@ -700,46 +695,6 @@
           </div>
         </div>
       </section>
-
-      <!-- ADMIN TAB 6: SHIPPER WORKSPACE -->
-      <section id="adminTabShipper" class="admin-panel hidden">
-        <div class="section-head">
-          <div>
-            <span class="section-eyebrow">NHÂN VIÊN GIAO HÀNG SIÊU THỊ</span>
-            <h2>Điều phối &amp; Giao nhận đơn hàng</h2>
-          </div>
-          <div class="head-actions">
-            <button class="btn btn-outline btn-sm" id="refreshShipperOrdersBtn">
-              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
-              Làm mới
-            </button>
-          </div>
-        </div>
-
-        <div class="admin-toolbar">
-          <input type="search" id="shipperOrderSearch" placeholder="Tìm mã đơn, tên khách, SĐT, địa chỉ..." aria-label="Tìm kiếm đơn giao hàng" />
-        </div>
-
-        <div class="workflow-board">
-          <div class="workflow-board-head">
-            <div>
-              <h3>Đơn hàng được phân công cho bạn</h3>
-              <p class="muted">Nhập mã đơn (hoặc bỏ trống để xác nhận nhanh) khi lấy hàng tại quầy xuất kho siêu thị.</p>
-            </div>
-          </div>
-          <div id="shipperMyOrdersBox" class="shipper-orders-grid"></div>
-        </div>
-
-        <div class="workflow-board" style="margin-top: 20px;">
-          <div class="workflow-board-head">
-            <div>
-              <h3>Đơn nội bộ đang chờ shipper nhận</h3>
-              <p class="muted">Các đơn vận chuyển nội bộ (INTERNAL) đang ở trạng thái FINDING_SHIPPER.</p>
-            </div>
-          </div>
-          <div id="shipperAvailableOrdersBox" class="shipper-orders-grid"></div>
-        </div>
-      </section>
     </main>
   </div>
 
@@ -932,7 +887,6 @@
               <option value="STAFF">Nhân viên quầy (STAFF)</option>
               <option value="SHIFT_MANAGER">Quản lý ca (SHIFT_MANAGER)</option>
               <option value="BRANCH_MANAGER">Quản lý chi nhánh (BRANCH_MANAGER)</option>
-              <option value="SHIPPER">Shipper nội bộ (SHIPPER)</option>
               <option value="SUPERADMIN">SuperAdmin</option>
               <option value="USER">Khách hàng (USER)</option>
             </select>

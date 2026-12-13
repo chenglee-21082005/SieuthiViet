@@ -127,7 +127,6 @@ const ASSIGNABLE_ROLES = [
   'BRANCH_MANAGER',
   'SHIFT_MANAGER',
   'STAFF',
-  'SHIPPER',
   'USER',
 ];
 
@@ -1394,7 +1393,6 @@ function getAllowedAdminTabs() {
   if (hasPerm('stats.view')) tabs.push('overview');
   if (hasPerm('orders.view')) tabs.push('orders');
   if (hasPerm('products.view')) tabs.push('products');
-  if (hasPerm('shipper.work')) tabs.push('shipper');
   if (hasPerm('shifts.view')) tabs.push('shifts');
   if (hasPerm('users.view')) tabs.push('users');
   if (hasPerm('shipping.view')) tabs.push('shipping');
@@ -1459,7 +1457,6 @@ async function loadAdminDashboard() {
   if (hasPerm('orders.view')) tasks.push(loadAdminOrders());
   if (hasPerm('users.view')) tasks.push(loadAdminUsers());
   if (hasPerm('shipping.view')) tasks.push(loadShippingConfig());
-  if (hasPerm('shipper.work')) tasks.push(loadShipperOrders());
   if (hasPerm('shifts.view')) tasks.push(loadAdminShifts());
   await Promise.all(tasks);
   if (hasPerm('products.view') && hasPerm('shipping.view')) {
@@ -2053,93 +2050,28 @@ function openAdminOrderModal(orderId) {
       }
     </div>
 
-    <!-- STEP 3: CHUYỂN QUA BÊN VẬN CHUYỂN (TÍNH PHÍ SHIP THỰC) -->
+    <!-- STEP 3: BÀN GIAO VẬN CHUYỂN GHN -->
     ${
       isConfirmed
-        ? hasPerm('orders.dispatch')
-          ? `
+        ? `
           <div class="order-modal-section">
-            <h4>Bước 3 — Chuyển qua bên vận chuyển &amp; Tính phí ship thực tế</h4>
-            <div class="form-row" style="margin-bottom:12px;">
-              <div class="form-group">
-                <label for="dispCarrierSelect">Đơn vị vận chuyển</label>
-                <select id="dispCarrierSelect">
-                  ${carriers
-                    .map(
-                      (c) => `<option value="${escapeHtml(c.code)}" data-base="${c.base_fee}" data-km="${c.per_km_fee}" ${c.code === selectedCarrier ? 'selected' : ''}>${escapeHtml(c.name)} (${formatVND(c.base_fee)} + ${formatVND(c.per_km_fee)}/km)</option>`
-                    )
-                    .join('')}
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="dispDistanceInput">Khoảng cách giao thực tế (km)</label>
-                <input type="number" id="dispDistanceInput" value="${defaultDist}" min="0.5" step="0.5" />
-              </div>
-            </div>
-            <div class="form-row" style="margin-bottom:12px;">
-              <div class="form-group">
-                <label for="dispActualFeeInput">Phí ship thực tế bên vận chuyển báo (VNĐ)</label>
-                <input type="number" id="dispActualFeeInput" value="${order.actual_shipping_fee ?? estCarrierFee}" min="0" step="1000" />
-              </div>
-              <div class="form-group" style="justify-content:flex-end;">
-                <label class="checkbox-inline" style="margin-top:26px;">
-                  <input type="checkbox" id="dispAutoFindChk" checked />
-                  <span>Phát đơn tìm shipper ngay sau khi chuyển</span>
-                </label>
-              </div>
-            </div>
-            <button type="button" class="btn btn-accent" id="btnDispatchOrder">
-              ${UI_ICONS.truck} Chuyển qua đơn vị vận chuyển &amp; Tìm shipper
-            </button>
-          </div>
-        `
-          : `
-          <div class="order-modal-section">
-            <h4>Chờ đối tác / Điều phối vận chuyển</h4>
-            <p class="muted" style="margin:0;">Đơn đã kiểm hàng và sẵn sàng lấy hàng (<strong>STORE_CONFIRMED</strong>). Chờ đối tác (NutriChef / GHN) đồng bộ vận đơn hoặc Quản lý ca điều phối vận chuyển.</p>
+            <h4>Bước 3 — Sẵn sàng bàn giao GHN</h4>
+            <p class="muted" style="margin:0;">Đơn đã kiểm hàng, trừ kho và sẵn sàng lấy hàng (<strong>STORE_CONFIRMED</strong>). Chờ Backend NutriChef tạo vận đơn GHN staging và đồng bộ mã vận đơn.</p>
           </div>
         `
         : ''
     }
 
-    <!-- STEP 4: TÌM & GÁN SHIPPER NHẬN ĐƠN -->
+    <!-- STEP 4: THÔNG TIN VẬN ĐƠN GHN / ĐỐI TÁC -->
     ${
       isFinding
-        ? hasPerm('orders.assign_shipper')
-          ? `
+        ? `
           <div class="order-modal-section">
-            <h4>Bước 4 — Tìm shipper nhận đơn (${escapeHtml(order.carrier_name || 'Đối tác vận chuyển')})</h4>
-            <p class="muted mb-12">Phí vận chuyển thực tế đã chốt: <strong>${formatVND(order.actual_shipping_fee ?? 0)}</strong>. Bạn có thể bấm mô phỏng tìm thấy tài xế hoặc nhập thông tin shipper nhận đơn.</p>
-            <div style="margin-bottom:14px;">
-              <button type="button" class="btn btn-primary" id="btnAutoAssignShipper">
-                Mô phỏng tìm thấy Shipper nhận đơn ngay
-              </button>
-            </div>
-            <div class="form-row" style="margin-bottom:10px;">
-              <div class="form-group">
-                <label for="shNameInput">Tên shipper</label>
-                <input type="text" id="shNameInput" placeholder="Nguyễn Văn A" />
-              </div>
-              <div class="form-group">
-                <label for="shPhoneInput">Số điện thoại</label>
-                <input type="tel" id="shPhoneInput" placeholder="0909xxxxxx" />
-              </div>
-            </div>
-            <div class="form-row" style="margin-bottom:12px;">
-              <div class="form-group">
-                <label for="shPlateInput">Biển số xe</label>
-                <input type="text" id="shPlateInput" placeholder="59X2-123.45" />
-              </div>
-              <div class="form-group" style="justify-content:flex-end;">
-                <button type="button" class="btn btn-outline" id="btnManualAssignShipper" style="margin-top:22px;">Gán shipper thủ công</button>
-              </div>
-            </div>
-          </div>
-        `
-          : `
-          <div class="order-modal-section">
-            <h4>Đang tìm shipper (${escapeHtml(order.carrier_name || 'Đối tác vận chuyển')})</h4>
-            <p class="muted" style="margin:0;">Phí vận chuyển đã chốt: <strong>${formatVND(order.actual_shipping_fee ?? 0)}</strong>. Đang chờ đối tác hoặc Quản lý ca cập nhật shipper.</p>
+            <h4>Đang chờ vận chuyển (${escapeHtml(order.carrier_name || 'GHN')})</h4>
+            <p class="muted" style="margin:0;">
+              ${order.tracking_code ? `Mã vận đơn: <strong>${escapeHtml(order.tracking_code)}</strong> • ` : ''}
+              Phí vận chuyển: <strong>${formatVND(order.actual_shipping_fee ?? order.estimated_shipping_fee ?? 0)}</strong>. Đang chờ đối tác vận chuyển cập nhật trạng thái giao hàng.
+            </p>
           </div>
         `
         : ''
@@ -2222,73 +2154,6 @@ function openAdminOrderModal(orderId) {
         });
         showToast(`Đã xác nhận đơn #${orderId} và trừ kho! Chuyển sang bước Vận chuyển.`);
         await Promise.all([loadAdminOrders(), loadAdminStats(), loadAdminProducts(), loadProducts()]);
-        openAdminOrderModal(orderId);
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-  }
-
-  if (isConfirmed && hasPerm('orders.dispatch')) {
-    const recalcCarrierFee = () => {
-      const sel = $('dispCarrierSelect');
-      const opt = sel.options[sel.selectedIndex];
-      const base = Number(opt?.dataset.base || 16000);
-      const perKm = Number(opt?.dataset.km || 4500);
-      const dist = Math.max(0.5, Number($('dispDistanceInput').value) || 3.5);
-      const fee = Math.round((base + Math.max(0, dist - 2) * perKm) / 1000) * 1000;
-      $('dispActualFeeInput').value = fee;
-    };
-    $('dispCarrierSelect').onchange = recalcCarrierFee;
-    $('dispDistanceInput').oninput = recalcCarrierFee;
-
-    $('btnDispatchOrder').onclick = async () => {
-      try {
-        await apiFetch(`/api/admin/orders/${orderId}/dispatch`, {
-          method: 'POST',
-          body: JSON.stringify({
-            carrier_code: $('dispCarrierSelect').value,
-            distance_km: Number($('dispDistanceInput').value) || 3.5,
-            actual_shipping_fee: Number($('dispActualFeeInput').value) || 0,
-            start_finding_shipper: $('dispAutoFindChk').checked,
-          }),
-        });
-        showToast(`Đã chuyển đơn #${orderId} sang đơn vị vận chuyển!`);
-        await Promise.all([loadAdminOrders(), loadAdminStats()]);
-        openAdminOrderModal(orderId);
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-  }
-
-  if (isFinding && hasPerm('orders.assign_shipper')) {
-    $('btnAutoAssignShipper').onclick = async () => {
-      try {
-        const data = await apiFetch(`/api/admin/orders/${orderId}/assign-shipper`, {
-          method: 'POST',
-          body: JSON.stringify({ auto_assign: true }),
-        });
-        showToast(`Shipper ${data.order.shipper.name} đã nhận đơn #${orderId}!`);
-        await Promise.all([loadAdminOrders(), loadAdminStats()]);
-        openAdminOrderModal(orderId);
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    };
-
-    $('btnManualAssignShipper').onclick = async () => {
-      try {
-        await apiFetch(`/api/admin/orders/${orderId}/assign-shipper`, {
-          method: 'POST',
-          body: JSON.stringify({
-            name: $('shNameInput').value.trim(),
-            phone: $('shPhoneInput').value.trim(),
-            vehicle_plate: $('shPlateInput').value.trim(),
-          }),
-        });
-        showToast(`Đã gán shipper cho đơn #${orderId}!`);
-        await Promise.all([loadAdminOrders(), loadAdminStats()]);
         openAdminOrderModal(orderId);
       } catch (err) {
         showToast(err.message, true);

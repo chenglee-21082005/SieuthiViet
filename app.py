@@ -1003,7 +1003,7 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                     db.users.find(
                         {
                             "status": "ACTIVE",
-                            "roles": {"$in": ["STAFF", "SHIPPER", "SHIFT_MANAGER", "BRANCH_MANAGER"]},
+                            "roles": {"$in": ["STAFF", "SHIFT_MANAGER", "BRANCH_MANAGER"]},
                         },
                         {"_id": 0, "user_id": 1, "full_name": 1, "email": 1, "roles": 1, "branch_name": 1, "phone": 1},
                     ).sort("user_id", ASCENDING)
