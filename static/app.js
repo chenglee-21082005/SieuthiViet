@@ -1687,15 +1687,9 @@ function getOrderPrimaryActionHtml(o) {
     return `<button class="btn btn-outline btn-xs" data-open-order="${o.order_id}">Xem chi tiết</button>`;
   }
   if (o.status === 'STORE_CONFIRMED' || o.status === 'CONFIRMED') {
-    if (hasPerm('orders.dispatch')) {
-      return `<button class="btn btn-accent btn-xs" data-open-order="${o.order_id}">Chuyển vận chuyển</button>`;
-    }
     return `<button class="btn btn-outline btn-xs" data-open-order="${o.order_id}">Xem chi tiết</button>`;
   }
   if (o.status === 'DISPATCHED_TO_CARRIER' || o.status === 'FINDING_SHIPPER') {
-    if (hasPerm('orders.assign_shipper')) {
-      return `<button class="btn btn-primary btn-xs" data-open-order="${o.order_id}">Gán shipper</button>`;
-    }
     return `<button class="btn btn-outline btn-xs" data-open-order="${o.order_id}">Xem chi tiết</button>`;
   }
   if (o.status === 'SHIPPER_ASSIGNED') {
@@ -1998,8 +1992,6 @@ function openAdminOrderModal(orderId) {
       </div>
     </div>
 
-    ${renderOrderStepper(order.status)}
-
     <!-- STEP 1 & 2: SIÊU THỊ KIỂM TRA & XÁC NHẬN ĐƠN -->
     <div class="order-modal-section">
       <h4>Siêu thị kiểm tra mã SP, số lượng, giá, mã ưu đãi &amp; Xác nhận đơn</h4>
@@ -2050,12 +2042,12 @@ function openAdminOrderModal(orderId) {
       }
     </div>
 
-    <!-- STEP 3: BÀN GIAO VẬN CHUYỂN GHN -->
+    <!-- BÀN GIAO VẬN CHUYỂN GHN -->
     ${
       isConfirmed
         ? `
           <div class="order-modal-section">
-            <h4>Bước 3 — Sẵn sàng bàn giao GHN</h4>
+            <h4>Sẵn sàng bàn giao GHN</h4>
             <p class="muted" style="margin:0;">Đơn đã kiểm hàng, trừ kho và sẵn sàng lấy hàng (<strong>STORE_CONFIRMED</strong>). Chờ Backend NutriChef tạo vận đơn GHN staging và đồng bộ mã vận đơn.</p>
           </div>
         `
@@ -2240,10 +2232,16 @@ async function loadAdminShifts() {
     const { shifts, staff, can_manage } = await apiFetch(`/api/admin/shifts${qs}`);
 
     const staffSel = $('shiftStaffSelect');
-    if (staffSel && Array.isArray(staff)) {
-      staffSel.innerHTML = staff
-        .map((s) => `<option value="${s.user_id}">${escapeHtml(s.full_name)} (${escapeHtml(ROLE_LABELS[s.primary_role] || s.primary_role)})</option>`)
-        .join('');
+    if (staffSel) {
+      if (Array.isArray(staff) && staff.length > 0) {
+        staffSel.innerHTML =
+          '<option value="">-- Chọn nhân viên --</option>' +
+          staff
+            .map((s) => `<option value="${s.user_id}">${escapeHtml(s.full_name)} (${escapeHtml(ROLE_LABELS[s.primary_role] || s.primary_role)})</option>`)
+            .join('');
+      } else {
+        staffSel.innerHTML = '<option value="">-- Chưa có nhân viên hoạt động --</option>';
+      }
     }
     if ($('shiftDateInput') && !$('shiftDateInput').value) {
       $('shiftDateInput').value = new Date().toISOString().slice(0, 10);

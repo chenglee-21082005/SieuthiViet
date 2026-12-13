@@ -904,6 +904,56 @@ def sync_products_from_data_sql(db) -> int:
     return len(new_docs)
 
 
+def ensure_sample_shifts(db):
+    """Seed initial shifts once if the database has never had any shifts."""
+    if db.shifts.count_documents({}) > 0:
+        return
+    if db.counters.find_one({"_id": "shift_id"}) is not None:
+        return
+
+    staff_users = list(
+        db.users.find(
+            {"status": "ACTIVE", "roles": {"$in": ["STAFF"]}},
+            {"_id": 0, "user_id": 1, "full_name": 1, "email": 1, "roles": 1, "branch_name": 1},
+        ).sort("user_id", ASCENDING)
+    )
+    if not staff_users:
+        return
+
+    from datetime import datetime, timedelta
+    today = datetime.now()
+    d0 = today.strftime("%Y-%m-%d")
+    d1 = (today + timedelta(days=1)).strftime("%Y-%m-%d")
+    ts = now_str()
+
+    slot_defs = [
+        ("MORNING", "Ca Sáng (06:00 - 14:00)", "Quầy kiểm đơn NutriChef"),
+        ("AFTERNOON", "Ca Chiều (14:00 - 22:00)", "Quầy đóng gói & xuất kho"),
+    ]
+    sample_dates = [d0, d1]
+    for idx, su in enumerate(staff_users[:3]):
+        for d_idx, work_date in enumerate(sample_dates):
+            slot_key, slot_label, station = slot_defs[(idx + d_idx) % len(slot_defs)]
+            sid = get_next_sequence(db, "shift_id")
+            db.shifts.insert_one({
+                "shift_id": sid,
+                "staff_user_id": su["user_id"],
+                "staff_name": su.get("full_name") or "",
+                "staff_email": su.get("email") or "",
+                "staff_role": "STAFF",
+                "branch_name": su.get("branch_name") or "Chi nhánh Quận 1",
+                "work_date": work_date,
+                "shift_slot": slot_key,
+                "shift_label": slot_label,
+                "station": station,
+                "note": "Lịch trực mặc định",
+                "status": "SCHEDULED",
+                "assigned_by": "Quản lý ca",
+                "created_at": ts,
+                "updated_at": ts,
+            })
+
+
 def init_db(force_reseed: bool = False):
     db = get_db()
     ensure_indexes(db)
@@ -916,6 +966,7 @@ def init_db(force_reseed: bool = False):
     if db.products.count_documents({}) > 0:
         ensure_product_skus(db)
         ensure_rbac_demo_accounts(db)
+        ensure_sample_shifts(db)
         added = sync_products_from_data_sql(db)
         return {
             "seeded": False,
