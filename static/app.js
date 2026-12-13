@@ -93,7 +93,7 @@ const state = {
   filters: { q: '', type: '', common: false, sort: 'featured' },
   currentPage: 1,
   pageSize: 20,
-  adminPageSize: 15,
+  adminPageSize: 10,
   adminPages: { products: 1, orders: 1, users: 1, shifts: 1 },
   currentView: 'store',
   adminTab: 'overview',
