@@ -360,9 +360,14 @@
           <div class="workflow-board-head" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
             <div>
               <h3>Đơn hàng đang cần xử lý</h3>
-              <p class="muted">Bấm trực tiếp vào nút thao tác để kiểm tra, xác nhận hoặc chuyển vận chuyển ngay.</p>
             </div>
-            <button class="btn btn-outline btn-sm" id="viewAllOrdersFromOverview">Xem toàn bộ đơn hàng</button>
+            <button class="btn btn-outline btn-sm" id="viewAllOrdersFromOverview">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              Xem toàn bộ đơn hàng
+            </button>
+          </div>
+          <div class="admin-toolbar" style="margin-bottom: 12px;">
+            <input type="search" id="overviewPendingSearch" placeholder="Tìm mã đơn, tên khách, SĐT, mặt hàng..." aria-label="Tìm kiếm đơn hàng đang cần xử lý" />
           </div>
           <div class="table-wrap" style="border:none;">
             <table class="data-table">
@@ -661,26 +666,38 @@
           </form>
         </div>
 
-        <div class="admin-toolbar">
-          <input type="search" id="adminShiftSearch" placeholder="Tìm theo tên nhân viên, mã ca, vị trí..." aria-label="Tìm kiếm lịch ca" />
+        <!-- Staff / Shipper Personal Schedule View -->
+        <div id="staffScheduleView" class="hidden">
+          <div class="schedule-summary-grid" id="staffScheduleSummary"></div>
+          <div class="admin-toolbar">
+            <input type="search" id="staffScheduleSearch" placeholder="Tìm theo ngày, ca trực, vị trí..." aria-label="Tìm kiếm lịch làm việc" />
+          </div>
+          <div class="schedule-cards-grid" id="staffScheduleCards"></div>
         </div>
 
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Mã ca</th>
-                <th>Ngày</th>
-                <th>Ca trực</th>
-                <th>Nhân viên</th>
-                <th>Vị trí</th>
-                <th>Trạng thái</th>
-                <th>Người phân</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody id="adminShiftsTbody"></tbody>
-          </table>
+        <!-- Manager Shifts Table View -->
+        <div id="managerShiftsView">
+          <div class="admin-toolbar">
+            <input type="search" id="adminShiftSearch" placeholder="Tìm theo tên nhân viên, mã ca, vị trí..." aria-label="Tìm kiếm lịch ca" />
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mã ca</th>
+                  <th>Ngày</th>
+                  <th>Ca trực</th>
+                  <th>Nhân viên</th>
+                  <th>Vị trí</th>
+                  <th>Trạng thái</th>
+                  <th>Người phân</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="adminShiftsTbody"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 

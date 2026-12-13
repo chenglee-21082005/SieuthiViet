@@ -1730,7 +1730,7 @@ body {
 }
 
 .admin-toolbar input {
-  width: 340px;
+  width: 360px;
   max-width: 100%;
   padding: 10px 14px;
   border-radius: 10px;
@@ -1740,6 +1740,71 @@ body {
   font-size: 0.94rem;
   color: var(--text);
   outline: none;
+}
+
+#adminProductSearch {
+  width: 400px;
+  max-width: 100%;
+}
+
+/* Staff & Shipper Personal Schedule View */
+.schedule-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.schedule-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.schedule-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.schedule-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.schedule-card-date {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--primary-deep);
+}
+
+.schedule-card-slot {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.schedule-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.schedule-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
 .admin-toolbar input:focus {

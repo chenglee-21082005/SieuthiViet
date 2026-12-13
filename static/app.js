@@ -1431,6 +1431,12 @@ function applyAdminRoleVisibility() {
   if ($('shiftsTabTitle')) {
     $('shiftsTabTitle').textContent = canManageShifts ? 'Phân ca làm việc nhân viên' : 'Lịch làm việc của tôi';
   }
+  if ($('staffScheduleView')) {
+    $('staffScheduleView').classList.toggle('hidden', canManageShifts);
+  }
+  if ($('managerShiftsView')) {
+    $('managerShiftsView').classList.toggle('hidden', !canManageShifts);
+  }
   if ($('overviewWorkspaceEyebrow') && state.user) {
     const rawRole = state.user.primary_role || ((state.user.roles_list && state.user.roles_list[0]) || '');
     const roleLabel = ROLE_LABELS[rawRole] || 'VẬN HÀNH SIÊU THỊ';
@@ -1738,9 +1744,26 @@ function bindOrderTableActions(container) {
 function renderOverviewPendingOrders() {
   const tbody = $('overviewPendingOrdersTbody');
   if (!tbody) return;
-  const active = state.adminOrders.filter((o) => !['COMPLETED', 'CANCELLED'].includes(o.status)).slice(0, 6);
+  const q = ($('overviewPendingSearch')?.value || '').trim().toLowerCase();
+  const activeAll = state.adminOrders.filter((o) => !['COMPLETED', 'CANCELLED'].includes(o.status));
+  const active = activeAll
+    .filter((o) => {
+      if (!q) return true;
+      const itemNames = (o.items || []).map((it) => it.product_name || '').join(' ');
+      const hay = [
+        `#${o.order_id}`,
+        String(o.order_id || ''),
+        o.external_order_code || '',
+        o.source || '',
+        o.recipient_name || '',
+        o.phone || '',
+        itemNames,
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    })
+    .slice(0, 6);
   if (active.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center; padding:24px;">Hiện không có đơn hàng nào đang chờ xử lý.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center; padding:24px;">${q ? 'Không tìm thấy đơn hàng phù hợp.' : 'Hiện không có đơn hàng nào đang chờ xử lý.'}</td></tr>`;
     return;
   }
   tbody.innerHTML = active
@@ -2363,10 +2386,131 @@ async function loadAdminShifts() {
 
     state.adminShifts = shifts || [];
     state.adminShiftsCanManage = !!can_manage;
-    renderAdminShiftsTable();
+    if ($('staffScheduleView')) {
+      $('staffScheduleView').classList.toggle('hidden', state.adminShiftsCanManage);
+    }
+    if ($('managerShiftsView')) {
+      $('managerShiftsView').classList.toggle('hidden', !state.adminShiftsCanManage);
+    }
+    if (state.adminShiftsCanManage) {
+      renderAdminShiftsTable();
+    } else {
+      renderStaffScheduleView();
+    }
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="8" class="form-error">${escapeHtml(err.message)}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="form-error">${escapeHtml(err.message)}</td></tr>`;
+    if ($('staffScheduleCards')) {
+      $('staffScheduleCards').innerHTML = `<div class="form-error">${escapeHtml(err.message)}</div>`;
+    }
   }
+}
+
+function renderStaffScheduleView() {
+  const sumEl = $('staffScheduleSummary');
+  const cardsEl = $('staffScheduleCards');
+  if (!sumEl || !cardsEl) return;
+
+  const shifts = state.adminShifts || [];
+  const today = new Date().toISOString().slice(0, 10);
+  const scheduledCount = shifts.filter((s) => s.status === 'SCHEDULED').length;
+  const activeCount = shifts.filter((s) => s.status === 'CHECKED_IN').length;
+  const doneCount = shifts.filter((s) => s.status === 'COMPLETED').length;
+  const todayCount = shifts.filter((s) => s.work_date === today).length;
+
+  sumEl.innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Ca hôm nay</div>
+      <div class="kpi-value">${todayCount}</div>
+      <div class="kpi-sub">${escapeHtml(today)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Ca sắp tới</div>
+      <div class="kpi-value">${scheduledCount}</div>
+      <div class="kpi-sub">Chờ nhận ca</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Đang trực</div>
+      <div class="kpi-value">${activeCount}</div>
+      <div class="kpi-sub">Đã chấm công vào ca</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Đã hoàn thành</div>
+      <div class="kpi-value">${doneCount}</div>
+      <div class="kpi-sub">Tổng cộng ${shifts.length} ca</div>
+    </div>
+  `;
+
+  const q = ($('staffScheduleSearch')?.value || '').trim().toLowerCase();
+  const filtered = shifts.filter((sh) => {
+    if (!q) return true;
+    const hay = [
+      `#${sh.shift_id}`,
+      sh.work_date || '',
+      sh.shift_label || '',
+      sh.station || '',
+      sh.note || '',
+      sh.assigned_by || '',
+    ].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (!filtered.length) {
+    cardsEl.innerHTML = `<div class="admin-card muted" style="text-align:center; padding:24px;">${q ? 'Không tìm thấy ca làm việc phù hợp.' : 'Bạn chưa có lịch làm việc nào được phân công.'}</div>`;
+    return;
+  }
+
+  const statusLabels = {
+    SCHEDULED: 'Đã phân ca',
+    CHECKED_IN: 'Đang trực',
+    COMPLETED: 'Hoàn thành',
+    ABSENT: 'Vắng mặt',
+  };
+
+  cardsEl.innerHTML = filtered
+    .map((sh) => {
+      const stLabel = statusLabels[sh.status] || sh.status;
+      let actionHtml = '';
+      if (sh.status === 'SCHEDULED') {
+        actionHtml = `<button class="btn btn-primary btn-sm" data-shift-status="${sh.shift_id}" data-next="CHECKED_IN">Nhận ca</button>`;
+      } else if (sh.status === 'CHECKED_IN') {
+        actionHtml = `<button class="btn btn-accent btn-sm" data-shift-status="${sh.shift_id}" data-next="COMPLETED">Kết ca</button>`;
+      }
+      return `
+        <div class="schedule-card">
+          <div class="schedule-card-head">
+            <div>
+              <div class="schedule-card-date">${escapeHtml(sh.work_date)}</div>
+              <div class="schedule-card-slot">${escapeHtml(sh.shift_label)}</div>
+            </div>
+            <span class="status-pill">${escapeHtml(stLabel)}</span>
+          </div>
+          <div class="schedule-card-meta">
+            <div><strong>Vị trí:</strong> ${escapeHtml(sh.station || 'Chưa phân công')}</div>
+            ${sh.note ? `<div><strong>Ghi chú:</strong> ${escapeHtml(sh.note)}</div>` : ''}
+            <div><strong>Người phân:</strong> ${escapeHtml(sh.assigned_by || 'Quản lý')} • Mã #${sh.shift_id}</div>
+          </div>
+          ${actionHtml ? `<div class="schedule-card-actions">${actionHtml}</div>` : ''}
+        </div>
+      `;
+    })
+    .join('');
+
+  cardsEl.querySelectorAll('[data-shift-status]').forEach((btn) => {
+    btn.onclick = async () => {
+      const sid = Number(btn.dataset.shiftStatus);
+      const nextSt = btn.dataset.next;
+      try {
+        await apiFetch(`/api/admin/shifts/${sid}/status`, {
+          method: 'PUT',
+          body: JSON.stringify({ status: nextSt }),
+        });
+        showToast(`Đã cập nhật trạng thái ca #${sid}.`);
+        loadAdminShifts();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    };
+  });
 }
 
 function renderAdminShiftsTable() {
@@ -3044,7 +3188,9 @@ function bindEvents() {
   if ($('refreshShiftsBtn')) $('refreshShiftsBtn').onclick = loadAdminShifts;
   if ($('shiftFilterDate')) $('shiftFilterDate').onchange = loadAdminShifts;
   if ($('adminShiftSearch')) $('adminShiftSearch').oninput = renderAdminShiftsTable;
+  if ($('staffScheduleSearch')) $('staffScheduleSearch').oninput = renderStaffScheduleView;
   if ($('adminUserSearch')) $('adminUserSearch').oninput = renderAdminUsersTable;
+  if ($('overviewPendingSearch')) $('overviewPendingSearch').oninput = renderOverviewPendingOrders;
 
   // Modals close
   $('closeProductModal').onclick = () => $('productModal').classList.add('hidden');

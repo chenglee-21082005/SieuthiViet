@@ -6,6 +6,7 @@ import os
 import random
 import re
 import secrets
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -463,7 +464,7 @@ class SupermarketHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
     def send_json(self, status_code: int, payload):
-        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        body = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -543,7 +544,11 @@ class SupermarketHandler(BaseHTTPRequestHandler):
         query = parse_qs(parsed.query)
 
         if path.startswith("/api/"):
-            self.handle_api_get(path, query)
+            try:
+                self.handle_api_get(path, query)
+            except Exception as exc:
+                traceback.print_exc()
+                self.send_json(500, {"error": f"Lỗi xử lý API: {exc}"})
             return
 
         self.serve_static(path)
@@ -1006,9 +1011,9 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                 for s in raw_staff:
                     roles_list = [str(r).upper() for r in (s.get("roles") or [])]
                     staff_list.append({
-                        "user_id": s["user_id"],
-                        "full_name": s["full_name"],
-                        "email": s["email"],
+                        "user_id": s.get("user_id"),
+                        "full_name": s.get("full_name") or "",
+                        "email": s.get("email") or "",
                         "phone": s.get("phone", ""),
                         "primary_role": get_primary_role(roles_list),
                         "branch_name": s.get("branch_name") or "Chi nhánh Trung tâm",
