@@ -2595,6 +2595,10 @@ body {
   width: min(780px, 100%);
 }
 
+.modal-xl {
+  width: min(940px, 100%);
+}
+
 .product-detail-layout {
   display: grid;
   grid-template-columns: 290px 1fr;

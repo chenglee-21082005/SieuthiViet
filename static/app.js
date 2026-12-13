@@ -1728,19 +1728,34 @@ function syncOrderFilterPills() {
 
 function getOrderPrimaryActionHtml(o) {
   if (o.status === 'PENDING_CHECK' || o.status === 'PENDING') {
-    return `<button class="btn btn-primary btn-xs" data-open-order="${o.order_id}">Kiểm tra &amp; Xác nhận</button>`;
+    if (hasPerm('orders.check') || hasPerm('orders.confirm')) {
+      return `<button class="btn btn-primary btn-xs" data-open-order="${o.order_id}">Kiểm tra &amp; Xác nhận</button>`;
+    }
+    return `<button class="btn btn-outline btn-xs" data-open-order="${o.order_id}">Xem chi tiết</button>`;
   }
   if (o.status === 'STORE_CONFIRMED' || o.status === 'CONFIRMED') {
-    return `<button class="btn btn-accent btn-xs" data-open-order="${o.order_id}">Chuyển vận chuyển</button>`;
+    if (hasPerm('orders.dispatch')) {
+      return `<button class="btn btn-accent btn-xs" data-open-order="${o.order_id}">Chuyển vận chuyển</button>`;
+    }
+    return `<button class="btn btn-outline btn-xs" data-open-order="${o.order_id}">Xem chi tiết</button>`;
   }
   if (o.status === 'DISPATCHED_TO_CARRIER' || o.status === 'FINDING_SHIPPER') {
-    return `<button class="btn btn-primary btn-xs" data-open-order="${o.order_id}">Gán shipper</button>`;
+    if (hasPerm('orders.assign_shipper')) {
+      return `<button class="btn btn-primary btn-xs" data-open-order="${o.order_id}">Gán shipper</button>`;
+    }
+    return `<button class="btn btn-outline btn-xs" data-open-order="${o.order_id}">Xem chi tiết</button>`;
   }
   if (o.status === 'SHIPPER_ASSIGNED') {
-    return `<button class="btn btn-primary btn-xs" data-quick-status="${o.order_id}" data-next-status="SHIPPING">Bắt đầu giao</button>`;
+    if (hasPerm('orders.status')) {
+      return `<button class="btn btn-primary btn-xs" data-quick-status="${o.order_id}" data-next-status="SHIPPING">Bắt đầu giao</button>`;
+    }
+    return `<button class="btn btn-outline btn-xs" data-open-order="${o.order_id}">Xem chi tiết</button>`;
   }
   if (o.status === 'SHIPPING') {
-    return `<button class="btn btn-primary btn-xs" data-quick-status="${o.order_id}" data-next-status="COMPLETED">Hoàn thành</button>`;
+    if (hasPerm('orders.status')) {
+      return `<button class="btn btn-primary btn-xs" data-quick-status="${o.order_id}" data-next-status="COMPLETED">Hoàn thành</button>`;
+    }
+    return `<button class="btn btn-outline btn-xs" data-open-order="${o.order_id}">Xem chi tiết</button>`;
   }
   return `<button class="btn btn-outline btn-xs" data-open-order="${o.order_id}">Xem chi tiết</button>`;
 }
@@ -2067,7 +2082,8 @@ function openAdminOrderModal(orderId) {
     <!-- STEP 3: CHUYỂN QUA BÊN VẬN CHUYỂN (TÍNH PHÍ SHIP THỰC) -->
     ${
       isConfirmed
-        ? `
+        ? hasPerm('orders.dispatch')
+          ? `
           <div class="order-modal-section">
             <h4>Bước 3 — Chuyển qua bên vận chuyển &amp; Tính phí ship thực tế</h4>
             <div class="form-row" style="margin-bottom:12px;">
@@ -2103,13 +2119,20 @@ function openAdminOrderModal(orderId) {
             </button>
           </div>
         `
+          : `
+          <div class="order-modal-section">
+            <h4>Chờ đối tác / Điều phối vận chuyển</h4>
+            <p class="muted" style="margin:0;">Đơn đã kiểm hàng và sẵn sàng lấy hàng (<strong>STORE_CONFIRMED</strong>). Chờ đối tác (NutriChef / GHN) đồng bộ vận đơn hoặc Quản lý ca điều phối vận chuyển.</p>
+          </div>
+        `
         : ''
     }
 
     <!-- STEP 4: TÌM & GÁN SHIPPER NHẬN ĐƠN -->
     ${
       isFinding
-        ? `
+        ? hasPerm('orders.assign_shipper')
+          ? `
           <div class="order-modal-section">
             <h4>Bước 4 — Tìm shipper nhận đơn (${escapeHtml(order.carrier_name || 'Đối tác vận chuyển')})</h4>
             <p class="muted mb-12">Phí vận chuyển thực tế đã chốt: <strong>${formatVND(order.actual_shipping_fee ?? 0)}</strong>. Bạn có thể bấm mô phỏng tìm thấy tài xế hoặc nhập thông tin shipper nhận đơn.</p>
@@ -2139,6 +2162,12 @@ function openAdminOrderModal(orderId) {
             </div>
           </div>
         `
+          : `
+          <div class="order-modal-section">
+            <h4>Đang tìm shipper (${escapeHtml(order.carrier_name || 'Đối tác vận chuyển')})</h4>
+            <p class="muted" style="margin:0;">Phí vận chuyển đã chốt: <strong>${formatVND(order.actual_shipping_fee ?? 0)}</strong>. Đang chờ đối tác hoặc Quản lý ca cập nhật shipper.</p>
+          </div>
+        `
         : ''
     }
 
@@ -2153,10 +2182,16 @@ function openAdminOrderModal(orderId) {
                 ? `<p style="margin-bottom:12px;">Tài xế phụ trách: <strong>${escapeHtml(order.shipper.name)}</strong> (${escapeHtml(order.shipper.phone)}) — Biển số: ${escapeHtml(order.shipper.vehicle_plate)}</p>`
                 : ''
             }
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              ${isAssigned ? `<button type="button" class="btn btn-primary" id="btnStartShipping">Shipper đã lấy hàng — Bắt đầu giao</button>` : ''}
-              ${isShipping ? `<button type="button" class="btn btn-primary" id="btnCompleteOrder">Xác nhận giao hàng hoàn tất</button>` : ''}
-            </div>
+            ${
+              hasPerm('orders.status')
+                ? `
+                  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    ${isAssigned ? `<button type="button" class="btn btn-primary" id="btnStartShipping">Shipper đã lấy hàng — Bắt đầu giao</button>` : ''}
+                    ${isShipping ? `<button type="button" class="btn btn-primary" id="btnCompleteOrder">Xác nhận giao hàng hoàn tất</button>` : ''}
+                  </div>
+                `
+                : `<p class="muted" style="margin:0;">Đang chờ đối tác vận chuyển / Quản lý ca cập nhật tiến độ giao hàng.</p>`
+            }
           </div>
         `
         : ''
@@ -2220,7 +2255,7 @@ function openAdminOrderModal(orderId) {
     };
   }
 
-  if (isConfirmed) {
+  if (isConfirmed && hasPerm('orders.dispatch')) {
     const recalcCarrierFee = () => {
       const sel = $('dispCarrierSelect');
       const opt = sel.options[sel.selectedIndex];
@@ -2253,7 +2288,7 @@ function openAdminOrderModal(orderId) {
     };
   }
 
-  if (isFinding) {
+  if (isFinding && hasPerm('orders.assign_shipper')) {
     $('btnAutoAssignShipper').onclick = async () => {
       try {
         const data = await apiFetch(`/api/admin/orders/${orderId}/assign-shipper`, {
