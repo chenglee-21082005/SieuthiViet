@@ -1,31 +1,20 @@
 -- =======================================================
--- BƯỚC 1: DỌN DẸP DỮ LIỆU CŨ
 -- =======================================================
-DROP TABLE IF EXISTS
-    message_queue_log,
-    login_history,
-    audit_log,
-    recommendation_log,
-    user_preference,
-    favorite_meal_set,
-    meal_set_recipe,
-    meal_set,
-    rating,
-    favorite_recipe,
-    recipe_ingredient_map,
-    recipe,
-    ingredient,
-    user_premium_history,
-    payment,
-    premium_plan,
-    refresh_token,
-    user_role,
-    role,
-    app_user
-CASCADE;
+-- BƯỚC 1: LÀM SẠCH DỮ LIỆU SEED (GIỮ NGUYÊN CẤU TRÚC BẢNG)
+-- Chạy DB.sql trước để tạo schema, sau đó chạy file này.
+-- =======================================================
+BEGIN;
+TRUNCATE TABLE
+    user_premium_history, payment, refresh_token, user_role,
+    favorite_meal_set, meal_set_recipe, favorite_recipe, rating,
+    recipe_ingredient_map, meal_set, recipe, ingredient,
+    premium_plan, role, app_user
+RESTART IDENTITY CASCADE;
+-- =======================================================
 -- =======================================================
 -- BƯỚC 2: INSERT DATA
 -- =======================================================
+select * from app_user;
 --////////////////////////////
 -- 4. USER 
 INSERT INTO app_user (email, password_hash, full_name, status) VALUES 
@@ -65,12 +54,14 @@ INSERT INTO app_user (email, password_hash, full_name, status) VALUES
 -- 1. ROLE
 INSERT INTO role (role_name) VALUES 
 ('ADMIN'), ('USER'), ('PREMIUM_USER');
+select * from role;
 
 -- 2. PREMIUM PLAN
 INSERT INTO premium_plan (plan_name, price, duration_days, description) VALUES 
 ('Gói Tuần', 20000, 7, 'Gói trải nghiệm'),
 ('Gói Tháng', 59000, 30, 'Gói phổ biến'),
 ('Gói Năm', 599000, 365, 'Gói tiết kiệm');
+select * from premium_plan;
 
 -- 5. USER ROLE
 INSERT INTO user_role (user_id, role_id) VALUES 
@@ -243,19 +234,7 @@ VALUES
 ('Dưa hấu', 'FRUIT', true, 'dưa hấu'),
 ('Măng tươi', 'VEGETABLE', false, 'măng tươi'),
 ('Thì là', 'SPICE', true, 'thì là'),
-('Tiêu', 'SPICE', true, 'hạt tiêu'),
--- Bổ sung 11 nguyên liệu mở rộng cho bộ nhận diện 72 lớp
-('Súp lơ trắng', 'VEGETABLE', true, 'súp lơ trắng, bông cải trắng'),
-('Cải thảo', 'VEGETABLE', true, 'cải thảo, cải bắc thảo'),
-('Đậu cô ve', 'VEGETABLE', true, 'đậu cô ve, đậu ve, đậu đũa'),
-('Mướp hương', 'VEGETABLE', true, 'mướp hương, quả mướp'),
-('Hành tím', 'SPICE', true, 'hành tím, hành khô, củ hành tím'),
-('Nghệ', 'SPICE', true, 'nghệ, củ nghệ, nghệ tươi'),
-('Nấm hương', 'VEGETABLE', true, 'nấm hương, nấm đông cô'),
-('Rau mùi', 'SPICE', true, 'rau mùi, ngò rí, ngò'),
-('Cua ghẹ', 'MEAT', false, 'cua ghẹ, cua, ghẹ, cua biển'),
-('Ngao sò', 'MEAT', true, 'ngao sò, ngao, nghêu, sò'),
-('Thanh long', 'FRUIT', true, 'thanh long, quả thanh long')
+('Tiêu', 'SPICE', true, 'hạt tiêu')
 ) AS v(name, type, is_common, keywords)
 WHERE NOT EXISTS (
 	SELECT 1
@@ -263,14 +242,18 @@ WHERE NOT EXISTS (
 	WHERE LOWER(i.name) = LOWER(v.name)
 );
 
+select * from ingredient;
+select *from recipe;
 
--- 7. RECIPE:-- cần bắt đkien trùng, chưa có id, tên món ch có trg list nguyên liệu
-
-INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, cooking_time, difficulty, total_calories) VALUES
+-- 7. RECIPE: recipe_id tự sinh theo thứ tự INSERT (1..51).
+INSERT INTO recipe
+    (author_id, title, description, ingredients_json, steps_json,
+     dish_type, cooking_time, difficulty, total_calories)
+VALUES
 -- Món 1: ức gà luộc 
 (1, 'Ức gà', 'Món ức gà tươi ngon nhiều dinh dưỡng', 
 '[{"id": 1, "name": "Thịt gà ức", "qty": 500, "unit": "g"}, {"id": 23, "name": "Nước mắm", "qty": 30, "unit": "ml"}]'::JSONB,
-'[{"step": 1, "content": "Làm sạch ức gà với nước"}, {"step": 2, "content": "Cho lên nồi đun 20"}, {"step": 3, "content": "Cho mắm vào" }, {"step": 4, "content": "Đợi 20 phút rồi cho ra đĩa"}]'::JSONB, 'MAIN_DISH', 40, 'EASY', 250),
+'[{"step": 1, "content": "Làm sạch ức gà với nước", "video_url": "https://youtu.be/rT9mg2yTtxQ"}, {"step": 2, "content": "Cho lên nồi đun 20", "video_url": "https://youtu.be/bziQa6aDj7M"}, {"step": 3, "content": "Cho mắm vào", "video_url": "https://youtu.be/CD1UjgxD6S4"}, {"step": 4, "content": "Đợi 20 phút rồi cho ra đĩa", "video_url": "https://youtu.be/D3hER6C8WY8"}]'::JSONB, 'MAIN_DISH', 40, 'EASY', 250),
 
 -- Món 2: Thịt bò xào hành tây
 (1, 'Thịt bò xào hành tây', 'Thịt bò xào hành tây siêu ngon', 
@@ -499,7 +482,7 @@ INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json,
 
 -- Món 47: Đậu phụ sốt sả ớt mắm tôm
 (1, 'Đậu phụ sốt mắm tôm sả', 'Hương vị bùng nổ, rất bắt cơm', 
-'[{"id": 7, "name": "Đậu phụ", "qty": 4, "unit": "miếng"}, {"id": 36, "name": "Mắm tôm", "qty": 20, "unit": "ml"}, {"id": 31, "name": "Sả tươi ", "qty": 2, "unit": "củ"}, {"id": 19, "name": "Ớt", "qty": 1, "unit": "quả"}]'::JSONB,
+'[{"id": 7, "name": "Đậu phụ", "qty": 4, "unit": "miếng"}, {"id": 36, "name": "Mắm tôm", "qty": 20, "unit": "ml"}, {"id": 31, "name": "Sả tươi", "qty": 2, "unit": "củ"}, {"id": 19, "name": "Ớt", "qty": 1, "unit": "quả"}]'::JSONB,
 '[{"step": 1, "content": "Đậu phụ rán vàng các mặt"}, {"step": 2, "content": "Phi thơm sả ớt, cho mắm tôm vào đun sôi nhẹ"}, {"step": 3, "content": "Cho đậu đã rán vào đảo đều cho thấm sốt"}]'::JSONB, 'MAIN_DISH', 15, 'EASY', 240),
 
 -- Món 48: Bò hầm cà rốt tiêu đen (Nấu kỹ)
@@ -516,67 +499,40 @@ INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json,
 (1, 'Nước thanh lọc chanh sả gừng', 'Thức uống tốt cho sức khỏe mỗi sáng', 
 '[{"id": 43, "name": "Chanh", "qty": 1, "unit": "quả"}, {"id": 31, "name": "Sả tươi", "qty": 2, "unit": "củ"}, {"id": 20, "name": "Gừng", "qty": 1, "unit": "củ"}, {"id": 22, "name": "Đường", "qty": 30, "unit": "g"}]'::JSONB,
 '[{"step": 1, "content": "Đun sôi sả và gừng với 500ml nước trong 10 phút"}, {"step": 2, "content": "Để nguội bớt rồi pha đường và vắt chanh"}, {"step": 3, "content": "Dùng nóng hoặc thêm đá đều ngon"}]'::JSONB, 'DRINK', 15, 'EASY', 120),
---Món 51: Cá kho gừng (recipe_id thực tế = 51, KHÔNG phải 56)
+-- Món 51: Cá kho gừng
 (1, 'Cá kho gừng', 'Món cá kho mang nhiều dinh dưỡng cho ngày mới', 
 '[{"id": 20, "name": "Gừng", "qty": 3, "unit": "g"}, {"id": 81, "name": "Cá", "qty": 1, "unit": "con"}, {"id": 23, "name": "Nước mắm", "qty": 30, "unit": "ml"}]'::JSONB,
 '[{"step": 1, "content": "Làm sạch cá qua nước"}, {"step": 2, "content": "Sơ chế bằng dao mổ"}, {"step": 3, "content": "Rửa sạch lại với nước" }, {"step": 4, "content": "Cho cá vào đun kèm với mắm và gừng"}, {"step": 5, "content": "Đun lửa nhỏ 20 phút"}]'::JSONB, 'MAIN_DISH', 40, 'EASY', 350);
 
 
+select * from recipe;
+select * from ingredient;
+--test
+UPDATE recipe SET status = 'PENDING' WHERE recipe_id IN (49, 50);
+--TESST
 
---Map du lieu cac mon an va nguyen lieu
-INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id) VALUES 
-(1,1), (1,23), -- Món 1
-(2,2), (2,17), (2,23), -- Món 2
-(3,2), (3,20), (3, 23),         -- Món 3
-(4,42), (4,30), (4,21), (4,24),  -- Món 4
-(5,4), (5,43), (5, 24)  ,      -- Món 5
-(6,2), (6,12), (6, 21)   ,      -- Món 6
-(7,12), (7,43),        -- Món 7
-(8,43), (8,20),        -- Món 8
-(9,7), (9, 24),               -- Món 9
-(10,7), (10,24), (10, 36), (10, 40),      -- Món 10
-(11, 1), (11,12), (11, 43),
-(12,2), (12, 17) ,(12, 13), (12,23),
-(13, 7), (13, 13), (13, 30), (13, 24),
-(14, 42), (14, 13), (14, 21),(14, 30),
-(15, 4), (15, 20), (15, 24), (15, 23),
-(16, 40), (16, 2), (16, 17), (16, 24),
-(17, 42), (17, 30), (17, 21),
-(18, 4), (18, 13),(18, 20), (18, 30),
-(19, 7),(19, 12),(19, 21),
-(20, 1),(20, 43),(20, 20), (20, 24),
-(21, 1), (21, 36),(21, 20), (21, 22),
-(22, 4),(22, 20), (22, 23), (22, 30), (22, 129),
-(23, 40), (23, 2),(23, 17), (23, 24), (23, 23),(23, 22),  
-(24, 7), (24, 30), (24, 23), (24, 24),
-(25, 4), (25, 43), (25, 13), (25, 12),
-(26, 42),(26, 7), (26, 30), (26, 21), (26, 129),
-(27, 2), (27, 36), (27, 20), (27, 22),
-(28, 17), (28, 13), (28, 43), (28, 22),
-(29, 1), (29, 20), (29, 23), (29, 24),
-(30, 40), (30, 7), (30, 36), (30, 43), (30, 22),
-(31, 1),(31, 31), (31, 19), (31, 23),
-(32, 4), (32, 129), (32, 23), (32, 24),
-(33, 40), (33, 2), (33, 36), (33, 43),
-(34, 2), (34, 31), (34, 20), (34, 21),
-(35, 7), (35, 19), (35, 31), (35, 23),
-(36, 42), (36, 31), (36, 30), (36, 21),
-(37, 4), (37, 43), (37, 19), (37, 31),
-(38, 1), (38, 12), (38, 129), (38, 21),
-(39, 40), (39, 30), (39, 23), (39, 24),
-(40, 2),(40, 31), (40, 19), (40, 23),
-(41, 4),(41, 40), (41, 31), (41, 19), (41, 23),
-(42, 42),(42, 7), (42, 13), (42, 21),
-(43, 2), (43, 20), (43, 31), (43, 129), (43, 24),
-(44, 12), (44, 36), (44, 43), (44, 22),
-(45, 1), (45, 13), (45, 30), (45, 21),
-(46, 4),(46, 40), (46, 43), (46, 23),
-(47, 7), (47, 36), (47, 19), (47, 31),
-(48, 2), (48, 12), (48, 129), (48, 22),
-(49, 42), (49, 13), (49, 17), (49, 21),
-(50, 43), (50, 31), (50, 20), (50, 22), 
-(51, 20), (51, 81), (51, 23); --Món 51 (Cá kho gừng)
+-- Tạo mapping trực tiếp từ ingredients_json để ID luôn khớp dữ liệu công thức.
+INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+SELECT r.recipe_id, (item->>'id')::INT
+FROM recipe r
+CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
 
+-- Kiểm tra nhanh mapping: mọi ingredient_id đều phải tồn tại.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        LEFT JOIN ingredient i ON i.ingredient_id = (item->>'id')::INT
+        WHERE i.ingredient_id IS NULL
+    ) THEN
+        RAISE EXCEPTION 'ingredients_json đang tham chiếu ingredient_id không tồn tại';
+    END IF;
+END $$;
+
+select * from recipe_ingredient_map;
 -- 10. MEAL SET
 INSERT INTO meal_set (name, target_calories, meal_type, user_id, goal_type) values
 ('Thực đơn 1', 1500, 'DAILY', 2, 'LOSE_WEIGHT'), ('Thực đơn 2', 2500, 'DAILY', 4, 'GAIN_WEIGHT'),
@@ -596,6 +552,7 @@ INSERT INTO meal_set (name, target_calories, meal_type, user_id, goal_type) valu
 ('Thực đơn 29', 2100, 'DAILY', 25, 'GAIN_WEIGHT'), ('Thực đơn 30', 2200, 'DAILY', 30, 'MAINTAIN'), 
 ('Thực đơn 31', 350, 'BREAKFAST', 2, 'LOSE_WEIGHT'),('Thực đơn 32', 600, 'DINNER', 3, 'MAINTAIN');
 
+select * from meal_set;
 
 -- 11. MEAL SET RECIPE:
 INSERT INTO meal_set_recipe (meal_set_id, recipe_id) VALUES
@@ -645,31 +602,7 @@ INSERT INTO meal_set_recipe (meal_set_id, recipe_id) VALUES
 
 
 
--- Kiểm tra nhanh: mọi ingredient_id trong ingredients_json phải tồn tại.
-DO $$
-BEGIN
-    IF EXISTS (
-        SELECT 1
-        FROM recipe r
-        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
-        LEFT JOIN ingredient i ON i.ingredient_id = (item->>'id')::INT
-        WHERE i.ingredient_id IS NULL
-    ) THEN
-        RAISE EXCEPTION 'ingredients_json đang tham chiếu ingredient_id không tồn tại';
-    END IF;
-END $$;
-
--- Kiểm tra khóa ngoại của dữ liệu seed trước khi hoàn tất.
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM recipe_ingredient_map rim LEFT JOIN recipe r ON r.recipe_id = rim.recipe_id LEFT JOIN ingredient i ON i.ingredient_id = rim.ingredient_id WHERE r.recipe_id IS NULL OR i.ingredient_id IS NULL) THEN
-        RAISE EXCEPTION 'Mapping recipe_ingredient_map không hợp lệ';
-    END IF;
-    IF EXISTS (SELECT 1 FROM meal_set_recipe msr LEFT JOIN meal_set ms ON ms.meal_set_id = msr.meal_set_id LEFT JOIN recipe r ON r.recipe_id = msr.recipe_id WHERE ms.meal_set_id IS NULL OR r.recipe_id IS NULL) THEN
-        RAISE EXCEPTION 'Mapping meal_set_recipe không hợp lệ';
-    END IF;
-END $$;
-
+select * from meal_set_recipe;
 -- 12. RATING
 INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
 (1, 2, 5, 'Món này rất ngon, nêm nếm vừa miệng và dễ làm.'),
@@ -708,7 +641,6 @@ INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
 INSERT INTO favorite_recipe (user_id, recipe_id) VALUES
 (1, 1), (1, 2), (2, 3), (2, 4), (3, 5), (3, 6), (4, 7), (4, 8), (5, 9), (5, 10),
 (6, 1), (6, 2), (7, 2), (7, 3), (8, 1), (8, 3), (9, 3), (9, 9), (10, 1), (10, 2);
-
 
 -- 14. PAYMENT
 INSERT INTO payment (user_id, plan_id, amount, internal_reference, transaction_code, status, paid_at) VALUES        
@@ -750,3 +682,1438 @@ SELECT p.payment_id,
      JOIN app_user u ON p.user_id = u.user_id
    ORDER BY p.create_at DESC;
 
+-- =======================================================
+-- 16. MỞ RỘNG DỮ LIỆU: NGUYÊN LIỆU, MÓN ĂN, ẢNH & MÂM CƠM
+-- (Đồng bộ 100% với backend-api/prisma/seed_expand_data.js)
+-- =======================================================
+
+-- 16.1 Bổ sung 38 nguyên liệu mới
+INSERT INTO ingredient (name, type, is_common, status, keywords)
+SELECT v.name, v.type, v.is_common, 'ACTIVE', v.keywords
+FROM (VALUES
+    ('Thịt heo xay', 'MEAT', true, 'thịt heo xay, thịt băm, thịt lợn xay'),
+    ('Sườn non heo', 'MEAT', true, 'sườn non, sườn heo, sườn lợn'),
+    ('Thịt vịt', 'MEAT', false, 'thịt vịt, vịt'),
+    ('Cá lóc', 'MEAT', true, 'cá lóc, cá quả'),
+    ('Cá basa', 'MEAT', true, 'cá basa, phi lê cá basa'),
+    ('Nghêu', 'MEAT', true, 'nghêu, ngao'),
+    ('Chả lụa', 'MEAT', true, 'chả lụa, giò lụa'),
+    ('Trứng cút', 'OTHER', true, 'trứng cút'),
+    ('Đậu hũ non', 'OTHER', true, 'đậu hũ non, đậu phụ non'),
+    ('Phở tươi', 'STARCH', true, 'bánh phở, phở tươi'),
+    ('Miến dong', 'STARCH', true, 'miến, miến dong'),
+    ('Hủ tiếu', 'STARCH', true, 'hủ tiếu'),
+    ('Bánh tráng', 'STARCH', true, 'bánh tráng, vỏ nem'),
+    ('Khoai môn', 'STARCH', true, 'khoai môn'),
+    ('Rau ngót', 'VEGETABLE', true, 'rau ngót, bồ ngót'),
+    ('Rau cải ngọt', 'VEGETABLE', true, 'cải ngọt, rau cải ngọt'),
+    ('Cải thảo', 'VEGETABLE', true, 'cải thảo'),
+    ('Bầu', 'VEGETABLE', true, 'quả bầu, bầu'),
+    ('Mướp hương', 'VEGETABLE', true, 'mướp, mướp hương'),
+    ('Đậu cô ve', 'VEGETABLE', true, 'đậu cô ve, đậu que'),
+    ('Nấm hương', 'VEGETABLE', true, 'nấm hương, nấm đông cô'),
+    ('Nấm rơm', 'VEGETABLE', true, 'nấm rơm'),
+    ('Dưa cải chua', 'VEGETABLE', true, 'dưa chua, dưa cải chua'),
+    ('Ngò rí', 'VEGETABLE', true, 'ngò rí, rau mùi'),
+    ('Hành tím', 'SPICE', true, 'hành tím, hành khô'),
+    ('Nghệ tươi', 'SPICE', true, 'nghệ, nghệ tươi'),
+    ('Nước tương', 'SPICE', true, 'nước tương, xì dầu'),
+    ('Giấm gạo', 'SPICE', true, 'giấm, giấm gạo'),
+    ('Sa tế', 'SPICE', true, 'sa tế'),
+    ('Mật ong', 'SPICE', true, 'mật ong'),
+    ('Nước cốt dừa', 'OTHER', true, 'nước cốt dừa, cốt dừa'),
+    ('Bột năng', 'STARCH', true, 'bột năng'),
+    ('Bột quế', 'SPICE', false, 'bột quế, quế'),
+    ('Hạt sen', 'OTHER', true, 'hạt sen'),
+    ('Đậu đỏ', 'STARCH', true, 'đậu đỏ'),
+    ('Chanh dây', 'FRUIT', true, 'chanh dây, chanh leo'),
+    ('Thanh long', 'FRUIT', true, 'thanh long'),
+    ('Trà xanh', 'OTHER', true, 'trà xanh, matcha, lá trà')
+) AS v(name, type, is_common, keywords)
+WHERE NOT EXISTS (
+    SELECT 1 FROM ingredient i WHERE LOWER(i.name) = LOWER(v.name)
+);
+
+-- 16.2 Cập nhật ảnh mặc định phù hợp cho các món ăn cũ chưa có image_url
+UPDATE recipe
+SET image_url = CASE
+    WHEN LOWER(title) LIKE '%phở%' OR LOWER(title) LIKE '%bún bò%' OR LOWER(title) LIKE '%bún cá%' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950724/app-goi-y/recipes/seed_noodleSoup.jpg'
+    WHEN LOWER(title) LIKE '%bún%' OR LOWER(title) LIKE '%miến%' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950724/app-goi-y/recipes/seed_noodleBowl.jpg'
+    WHEN LOWER(title) LIKE '%canh%' OR dish_type = 'SOUP' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950725/app-goi-y/recipes/seed_soup.jpg'
+    WHEN LOWER(title) LIKE '%cá hồi%' OR LOWER(title) LIKE '%cá %' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950726/app-goi-y/recipes/seed_salmon.jpg'
+    WHEN LOWER(title) LIKE '%gà%' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950726/app-goi-y/recipes/seed_chicken.jpg'
+    WHEN LOWER(title) LIKE '%bò%' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950727/app-goi-y/recipes/seed_grilledMeat.jpg'
+    WHEN LOWER(title) LIKE '%trứng%' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950731/app-goi-y/recipes/seed_egg.jpg'
+    WHEN LOWER(title) LIKE '%salad%' OR LOWER(title) LIKE '%nộm%' OR LOWER(title) LIKE '%gỏi%' OR dish_type = 'APPETIZER' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950729/app-goi-y/recipes/seed_salad.jpg'
+    WHEN LOWER(title) LIKE '%đậu%' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950730/app-goi-y/recipes/seed_veggieBowl.jpg'
+    WHEN LOWER(title) LIKE '%nước%' OR LOWER(title) LIKE '%trà%' OR dish_type = 'DRINK' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950737/app-goi-y/recipes/seed_drink.jpg'
+    WHEN dish_type = 'DESSERT' THEN 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950735/app-goi-y/recipes/seed_yogurtDessert.jpg'
+    ELSE 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950733/app-goi-y/recipes/seed_feast.jpg'
+END
+WHERE image_url IS NULL OR TRIM(image_url) = '';
+
+-- 16.3 Bổ sung 30 món ăn mới (bao gồm 12 món chính, 10 canh/phụ/đồ uống, 8 tráng miệng)
+DO $$
+DECLARE
+    v_recipe_id INT;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Phở bò tái chín thanh ngọt')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            1,
+            'Phở bò tái chín thanh ngọt',
+            'Nước dùng xương bò ninh thơm gừng nướng, thịt bò thái mỏng chín tái mềm ngọt cùng bánh phở tươi.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Phở tươi', 300::numeric, 'g'), ('Thịt bò nạc', 200::numeric, 'g'), ('Hành tây', 1::numeric, 'củ'), ('Gừng', 1::numeric, 'củ'), ('Hành lá', 2::numeric, 'nhánh'), ('Ngò rí', 10::numeric, 'g'), ('Nước mắm', 20::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Nướng thơm hành tây và gừng đập dập rồi cho vào nồi nước đun sôi 25 phút lấy vị ngọt thanh."},{"step":2,"content":"Nêm nước mắm và chút muối vừa khẩu vị làm nước dùng phở."},{"step":3,"content":"Chần bánh phở tươi qua nước sôi, xếp ra tô cùng thịt bò thái lát mỏng."},{"step":4,"content":"Chan ngập nước dùng đang sôi sùng sục, rắc hành lá và ngò rí lên trên."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950724/app-goi-y/recipes/seed_noodleSoup.jpg',
+            480,
+            45,
+            'MEDIUM',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (1, v_recipe_id, 5, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.'),
+            (3, v_recipe_id, 5, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (1, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Sườn non ram mặn ngọt')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            2,
+            'Sườn non ram mặn ngọt',
+            'Sườn non heo thấm sốt nước mắm mật ong sánh óng, đậm đà cực kỳ hao cơm cho bữa tối gia đình.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Sườn non heo', 450::numeric, 'g'), ('Tỏi', 3::numeric, 'tép'), ('Hành tím', 2::numeric, 'củ'), ('Nước mắm', 30::numeric, 'ml'), ('Mật ong', 15::numeric, 'ml'), ('Tiêu', 3::numeric, 'g')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Sườn non chặt miếng vừa ăn, chần sơ nước sôi 2 phút rồi rửa sạch."},{"step":2,"content":"Ướp sườn với hành tím, tỏi băm, nước mắm, mật ong và tiêu trong 15 phút."},{"step":3,"content":"Áp chảo sườn vàng xém hai mặt rồi đổ phần nước ướp cùng ít nước lọc vào rim lửa vừa."},{"step":4,"content":"Đảo đều đến khi nước sốt keo sánh bao phủ miếng sườn là hoàn tất."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950727/app-goi-y/recipes/seed_grilledMeat.jpg',
+            520,
+            30,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (2, v_recipe_id, 4, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!'),
+            (4, v_recipe_id, 5, 'Hương vị hài hòa, cả nhà mình rất thích món này.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (2, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Thịt kho tàu trứng cút')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            3,
+            'Thịt kho tàu trứng cút',
+            'Ba chỉ heo mềm tan béo ngậy quyện trứng cút bùi bùi trong nước màu mật ong thơm nức.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Thịt heo ba chỉ', 400::numeric, 'g'), ('Trứng cút', 10::numeric, 'quả'), ('Hành tím', 2::numeric, 'củ'), ('Nước mắm', 35::numeric, 'ml'), ('Đường', 15::numeric, 'g'), ('Tiêu', 3::numeric, 'g')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Luộc chín trứng cút, bóc vỏ. Thịt ba chỉ cắt khối vuông 3cm, ướp hành tím, nước mắm, tiêu."},{"step":2,"content":"Thắng đường với chút dầu ăn tạo màu cánh gián đẹp mắt, cho thịt vào đảo săn."},{"step":3,"content":"Đổ nước ngập mặt thịt, kho lửa nhỏ 30 phút rồi thả trứng cút vào kho thêm 15 phút."},{"step":4,"content":"Nêm lại vừa miệng, múc ra đĩa dùng kèm cơm trắng hoặc dưa cải chua."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950732/app-goi-y/recipes/seed_ricePlate.jpg',
+            560,
+            50,
+            'MEDIUM',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (3, v_recipe_id, 4, 'Hương vị hài hòa, cả nhà mình rất thích món này.'),
+            (5, v_recipe_id, 5, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (3, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Cá lóc kho tiêu tỏi ớt')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            4,
+            'Cá lóc kho tiêu tỏi ớt',
+            'Thịt cá lóc chắc ngọt kho keo cùng tiêu sọ, nước mắm và hành tím thơm cay ấm bụng.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Cá lóc', 400::numeric, 'g'), ('Nước mắm', 30::numeric, 'ml'), ('Tiêu', 8::numeric, 'g'), ('Hành tím', 2::numeric, 'củ'), ('Ớt', 1::numeric, 'quả'), ('Hành lá', 2::numeric, 'nhánh')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Làm sạch cá lóc, cắt khúc dày 2cm, ướp nước mắm, tiêu, hành tím băm trong 15 phút."},{"step":2,"content":"Xếp cá vào nồi, thêm 100ml nước sôi và ớt đập dập, đun sôi rồi hạ lửa nhỏ."},{"step":3,"content":"Kho liu riu 20 phút đến khi nước sánh sệt, rắc hành lá và tiêu xay trước khi tắt bếp."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950726/app-goi-y/recipes/seed_salmon.jpg',
+            340,
+            30,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (4, v_recipe_id, 5, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.'),
+            (6, v_recipe_id, 5, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (4, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Tôm sú rim mặn ngọt')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            5,
+            'Tôm sú rim mặn ngọt',
+            'Tôm sú đỏ au giòn sần sật, vỏ bóng mượt thấm vị tỏi phi và nước mắm đậm đà.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Tôm sú', 350::numeric, 'g'), ('Tỏi', 3::numeric, 'tép'), ('Nước mắm', 20::numeric, 'ml'), ('Đường', 10::numeric, 'g'), ('Dầu ăn', 10::numeric, 'ml'), ('Hành lá', 2::numeric, 'nhánh')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Cắt râu tôm, rút chỉ lưng, rửa sạch để ráo."},{"step":2,"content":"Phi thơm tỏi băm với dầu ăn, cho tôm vào đảo nhanh trên lửa vừa."},{"step":3,"content":"Thêm nước mắm và đường, đảo liên tục 5-7 phút đến khi tôm săn bóng, rắc hành lá."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950734/app-goi-y/recipes/seed_seafood.jpg',
+            290,
+            15,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (5, v_recipe_id, 4, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.'),
+            (7, v_recipe_id, 5, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (5, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Gà xào nấm hương cải ngọt')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            6,
+            'Gà xào nấm hương cải ngọt',
+            'Ức gà mềm ngọt xào cùng nấm hương thơm lừng và rau cải ngọt giòn xanh ít dầu mỡ.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Thịt gà ức', 300::numeric, 'g'), ('Nấm hương', 100::numeric, 'g'), ('Rau cải ngọt', 200::numeric, 'g'), ('Dầu hào', 15::numeric, 'ml'), ('Tỏi', 2::numeric, 'tép'), ('Dầu ăn', 10::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Thái lát ức gà ướp chút dầu hào. Nấm hương rửa sạch cắt đôi, cải ngọt cắt khúc."},{"step":2,"content":"Phi thơm tỏi, xào gà săn chín tới rồi trút ra đĩa."},{"step":3,"content":"Xào nấm hương và cải ngọt 2 phút trên lửa lớn, đổ gà vào đảo chung rồi nêm lại cho vừa."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950726/app-goi-y/recipes/seed_chicken.jpg',
+            310,
+            18,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (6, v_recipe_id, 4, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!'),
+            (8, v_recipe_id, 5, 'Hương vị hài hòa, cả nhà mình rất thích món này.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (6, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Mực xào cần tây cà rốt')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            7,
+            'Mực xào cần tây cà rốt',
+            'Mực tươi giòn sần sật hòa quyện hương thơm đặc trưng của cần tây, hành tây và tiêu.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Mực', 300::numeric, 'g'), ('Cần tây', 100::numeric, 'g'), ('Cà rốt', 1::numeric, 'củ'), ('Hành tây', 0.5::numeric, 'củ'), ('Tỏi', 2::numeric, 'tép'), ('Dầu hào', 15::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Mực làm sạch, khứa vảy rồng, chần nhanh qua nước sôi có vài lát gừng rồi vớt ra."},{"step":2,"content":"Cần tây cắt khúc, cà rốt thái lát mỏng, hành tây bổ múi cau."},{"step":3,"content":"Phi thơm tỏi, xào cà rốt và hành tây 2 phút, thêm mực, cần tây và dầu hào đảo lửa lớn 2 phút."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950734/app-goi-y/recipes/seed_seafood.jpg',
+            270,
+            15,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (7, v_recipe_id, 5, 'Hương vị hài hòa, cả nhà mình rất thích món này.'),
+            (9, v_recipe_id, 5, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (7, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Miến xào tôm mực hải sản')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            8,
+            'Miến xào tôm mực hải sản',
+            'Sợi miến dong dai tơi không bết dính, xào cùng tôm mực ngọt thịt và rau cải thảo.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Miến dong', 150::numeric, 'g'), ('Tôm', 150::numeric, 'g'), ('Mực', 150::numeric, 'g'), ('Cải thảo', 120::numeric, 'g'), ('Cà rốt', 0.5::numeric, 'củ'), ('Nước tương', 20::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Ngâm miến dong nước ấm 10 phút cho mềm, cắt ngắn vừa ăn rồi trộn chút dầu ăn cho tơi."},{"step":2,"content":"Xào chín tôm, mực với tỏi băm và nước tương rồi cho ra đĩa."},{"step":3,"content":"Xào cải thảo và cà rốt sợi, trút miến và hải sản vào đảo đều lửa vừa 3 phút."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950724/app-goi-y/recipes/seed_noodleBowl.jpg',
+            430,
+            20,
+            'MEDIUM',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (8, v_recipe_id, 4, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.'),
+            (10, v_recipe_id, 5, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (8, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Cơm chiên trứng chả lụa đậu cô ve')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            9,
+            'Cơm chiên trứng chả lụa đậu cô ve',
+            'Cơm chiên hạt tơi vàng óng ánh quyện trứng gà, chả lụa thái hạt lựu và đậu cô ve giòn ngọt.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Gạo tẻ', 200::numeric, 'g'), ('Trứng gà', 2::numeric, 'quả'), ('Chả lụa', 100::numeric, 'g'), ('Đậu cô ve', 80::numeric, 'g'), ('Cà rốt', 0.5::numeric, 'củ'), ('Nước tương', 15::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Trộn cơm nguội với 1 lòng đỏ trứng để hạt cơm tơi vàng."},{"step":2,"content":"Thái hạt lựu chả lụa, đậu cô ve và cà rốt rồi xào nhanh với tỏi."},{"step":3,"content":"Đổ cơm vào đảo săn trên lửa lớn, thêm trứng còn lại và nước tương đảo thơm."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950732/app-goi-y/recipes/seed_ricePlate.jpg',
+            490,
+            15,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (9, v_recipe_id, 4, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.'),
+            (1, v_recipe_id, 5, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (9, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Thịt viên sốt cà chua nấm rơm')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            10,
+            'Thịt viên sốt cà chua nấm rơm',
+            'Viên thịt heo băm mềm thơm quyện trong nước sốt cà chua sánh mịn ăn kèm cơm nóng hoặc bánh mì.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Thịt heo xay', 300::numeric, 'g'), ('Cà chua', 3::numeric, 'quả'), ('Nấm rơm', 100::numeric, 'g'), ('Hành tím', 2::numeric, 'củ'), ('Nước mắm', 15::numeric, 'ml'), ('Hành lá', 2::numeric, 'nhánh')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Trộn thịt heo xay với hành tím băm, nước mắm, tiêu rồi vo viên tròn vừa ăn."},{"step":2,"content":"Áp chảo sơ các viên thịt cho săn mặt ngoài."},{"step":3,"content":"Xào nhuyễn cà chua thành sốt sệt, thả thịt viên và nấm rơm vào om nhỏ lửa 12 phút, rắc hành lá."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950728/app-goi-y/recipes/seed_savoryMeat.jpg',
+            410,
+            25,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (10, v_recipe_id, 5, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!'),
+            (2, v_recipe_id, 5, 'Hương vị hài hòa, cả nhà mình rất thích món này.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (10, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Ức gà nướng mật ong chanh sả')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            1,
+            'Ức gà nướng mật ong chanh sả',
+            'Ức gà áp chảo/nướng giữ trọn độ mọng nước bên trong, lớp ngoài vàng óng thơm mật ong và chanh sả.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Thịt gà ức', 350::numeric, 'g'), ('Mật ong', 20::numeric, 'ml'), ('Sả tươi', 2::numeric, 'củ'), ('Chanh', 0.5::numeric, 'quả'), ('Tỏi', 2::numeric, 'tép'), ('Nước mắm', 15::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Khứa nhẹ bề mặt ức gà, ướp với mật ong, sả tỏi băm, cốt chanh và nước mắm 15 phút."},{"step":2,"content":"Nướng 180 độ C trong 18 phút hoặc áp chảo lửa nhỏ đậy nắp đến khi gà chín vàng."},{"step":3,"content":"Thái lát xéo trình bày ra đĩa kèm rau xanh."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950726/app-goi-y/recipes/seed_chicken.jpg',
+            320,
+            25,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (1, v_recipe_id, 4, 'Hương vị hài hòa, cả nhà mình rất thích món này.'),
+            (3, v_recipe_id, 5, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (1, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Cá basa áp chảo sốt nghệ thì là')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            2,
+            'Cá basa áp chảo sốt nghệ thì là',
+            'Phi lê cá basa béo mềm thơm nồng mùi nghệ tươi và thì là truyền thống cực hợp ăn cùng bún tươi.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Cá basa', 350::numeric, 'g'), ('Nghệ tươi', 15::numeric, 'g'), ('Thì là', 20::numeric, 'g'), ('Hành lá', 2::numeric, 'nhánh'), ('Nước mắm', 15::numeric, 'ml'), ('Dầu ăn', 10::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Cắt cá basa miếng vuông, ướp nghệ tươi giã nhỏ và nước mắm trong 15 phút."},{"step":2,"content":"Áp chảo cá vàng đều các mặt trong 6-8 phút."},{"step":3,"content":"Cho hành lá cắt khúc và thì là vào đảo nhanh 30 giây rồi bắc ra."}]'::JSONB,
+            'MAIN_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950726/app-goi-y/recipes/seed_salmon.jpg',
+            350,
+            20,
+            'MEDIUM',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (2, v_recipe_id, 4, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.'),
+            (4, v_recipe_id, 5, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (2, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Canh chua nghêu cà chua thơm ngọt')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            3,
+            'Canh chua nghêu cà chua thơm ngọt',
+            'Nước canh nghêu thanh mát tự nhiên, vị chua nhẹ từ cà chua và chanh giúp giải nhiệt ngày nóng.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Nghêu', 400::numeric, 'g'), ('Cà chua', 2::numeric, 'quả'), ('Dứa', 100::numeric, 'g'), ('Hành lá', 2::numeric, 'nhánh'), ('Gừng', 0.5::numeric, 'củ'), ('Muối', 4::numeric, 'g')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Ngâm nghêu nước muối ớt cho nhả sạch cát rồi rửa sạch."},{"step":2,"content":"Xào thơm cà chua và dứa thái lát, thêm 700ml nước đun sôi."},{"step":3,"content":"Thả nghêu và gừng sợi vào đun sôi đến khi nghêu mở miệng, nêm muối và rắc hành lá."}]'::JSONB,
+            'SOUP',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950725/app-goi-y/recipes/seed_soup.jpg',
+            140,
+            15,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (3, v_recipe_id, 5, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.'),
+            (5, v_recipe_id, 5, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (3, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Canh rau ngót thịt heo băm')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            4,
+            'Canh rau ngót thịt heo băm',
+            'Món canh dân dã thanh mát, giàu chất xơ và ngọt nước từ thịt heo băm tươi.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Rau ngót', 200::numeric, 'g'), ('Thịt heo xay', 120::numeric, 'g'), ('Hành tím', 1::numeric, 'củ'), ('Nước mắm', 10::numeric, 'ml'), ('Muối', 3::numeric, 'g')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Tuốt lá rau ngót, rửa sạch rồi vò nhẹ để nấu canh mềm ngọt."},{"step":2,"content":"Phi thơm hành tím, xào săn thịt heo xay với chút nước mắm."},{"step":3,"content":"Thêm 700ml nước đun sôi, thả rau ngót vào nấu sôi lại 3 phút rồi nêm vừa miệng."}]'::JSONB,
+            'SOUP',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950725/app-goi-y/recipes/seed_soup.jpg',
+            165,
+            12,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (4, v_recipe_id, 4, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!'),
+            (6, v_recipe_id, 5, 'Hương vị hài hòa, cả nhà mình rất thích món này.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (4, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Canh bầu nấu tôm tươi')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            5,
+            'Canh bầu nấu tôm tươi',
+            'Bầu xanh mềm ngọt kết hợp tôm băm tạo nên bát canh thanh dịu cực hợp mâm cơm trưa.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Bầu', 300::numeric, 'g'), ('Tôm', 150::numeric, 'g'), ('Hành lá', 2::numeric, 'nhánh'), ('Hành tím', 1::numeric, 'củ'), ('Muối', 4::numeric, 'g')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Gọt vỏ bầu, thái miếng hoặc băm sợi. Tôm bóc vỏ băm nhỏ với chút muối."},{"step":2,"content":"Phi thơm hành tím, xào săn tôm rồi thêm nước đun sôi."},{"step":3,"content":"Thả bầu vào nấu 3 phút đến khi vừa trong, rắc hành lá và tiêu."}]'::JSONB,
+            'SOUP',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950725/app-goi-y/recipes/seed_soup.jpg',
+            135,
+            15,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (5, v_recipe_id, 4, 'Hương vị hài hòa, cả nhà mình rất thích món này.'),
+            (7, v_recipe_id, 5, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (5, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Canh bí đỏ đậu phộng thịt băm')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            6,
+            'Canh bí đỏ đậu phộng thịt băm',
+            'Bí đỏ bở bùi, lạc bùi béo cùng thịt băm bổ dưỡng tốt cho trí não và tiêu hóa.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Bí ngô', 300::numeric, 'g'), ('Lạc', 50::numeric, 'g'), ('Thịt heo xay', 100::numeric, 'g'), ('Hành lá', 2::numeric, 'nhánh'), ('Muối', 4::numeric, 'g')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Giã dập lạc sống, bí ngô gọt vỏ cắt miếng vừa ăn."},{"step":2,"content":"Đun sôi nước với thịt băm và lạc 10 phút cho lạc mềm."},{"step":3,"content":"Cho bí ngô vào nấu thêm 8 phút, nêm muối vừa ăn và rắc hành lá."}]'::JSONB,
+            'SOUP',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950725/app-goi-y/recipes/seed_soup.jpg',
+            210,
+            20,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (6, v_recipe_id, 5, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.'),
+            (8, v_recipe_id, 5, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (6, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Rau muống xào tỏi giòn xanh')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            7,
+            'Rau muống xào tỏi giòn xanh',
+            'Cọng rau muống xanh mướt giữ độ giòn sần sật, dậy mùi tỏi phi thơm nức.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Rau muống', 300::numeric, 'g'), ('Tỏi', 4::numeric, 'tép'), ('Dầu ăn', 10::numeric, 'ml'), ('Dầu hào', 10::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Nhặt rau muống khúc vừa ăn, chần nhanh qua nước sôi có chút muối rồi ngâm nước lạnh."},{"step":2,"content":"Phi thơm 2/3 lượng tỏi đập dập, cho rau vào xào lửa lớn 1 phút cùng dầu hào."},{"step":3,"content":"Cho phần tỏi còn lại vào đảo đều cho dậy mùi rồi tắt bếp."}]'::JSONB,
+            'SIDE_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950730/app-goi-y/recipes/seed_greenVeggie.jpg',
+            110,
+            10,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (7, v_recipe_id, 4, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.'),
+            (9, v_recipe_id, 5, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (7, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Cải thìa xào nấm đông cô dầu hào')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            8,
+            'Cải thìa xào nấm đông cô dầu hào',
+            'Món rau xào nhà hàng bóng đẹp, cải thìa ngọt giòn quyện sốt dầu hào và nấm hương.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Cải thìa', 250::numeric, 'g'), ('Nấm hương', 80::numeric, 'g'), ('Dầu hào', 15::numeric, 'ml'), ('Tỏi', 2::numeric, 'tép'), ('Bột năng', 5::numeric, 'g')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Chẻ đôi cải thìa, chần nước sôi 1 phút rồi xếp ra đĩa."},{"step":2,"content":"Phi thơm tỏi, xào nấm hương với dầu hào và chút nước bột năng pha loãng."},{"step":3,"content":"Rưới sốt nấm óng mượt lên đĩa cải thìa và dùng nóng."}]'::JSONB,
+            'SIDE_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950730/app-goi-y/recipes/seed_veggieBowl.jpg',
+            130,
+            12,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (8, v_recipe_id, 4, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!'),
+            (10, v_recipe_id, 5, 'Hương vị hài hòa, cả nhà mình rất thích món này.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (8, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Đậu hũ non hấp trứng thịt băm')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            9,
+            'Đậu hũ non hấp trứng thịt băm',
+            'Đậu hũ non mịn như tào phớ hòa cùng trứng gà và thịt băm hấp chín rất dễ tiêu.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Đậu hũ non', 200::numeric, 'g'), ('Trứng gà', 2::numeric, 'quả'), ('Thịt heo xay', 80::numeric, 'g'), ('Nước tương', 15::numeric, 'ml'), ('Hành lá', 2::numeric, 'nhánh')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Cắt khoanh đậu hũ non xếp vào đĩa sâu lòng."},{"step":2,"content":"Đánh tan trứng gà với chút nước lọc và xào sơ thịt băm rồi rải lên mặt đậu."},{"step":3,"content":"Hấp cách thủy 12 phút, rưới nước tương và rắc hành lá trước khi thưởng thức."}]'::JSONB,
+            'SIDE_DISH',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950731/app-goi-y/recipes/seed_egg.jpg',
+            230,
+            18,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (9, v_recipe_id, 5, 'Hương vị hài hòa, cả nhà mình rất thích món này.'),
+            (1, v_recipe_id, 5, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (9, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Gỏi xoài xanh tôm khô giòn ngọt')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            10,
+            'Gỏi xoài xanh tôm khô giòn ngọt',
+            'Xoài bào sợi chua giòn kết hợp tôm, lạc rang và nước mắm chua ngọt kích thích vị giác.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Xoài', 1::numeric, 'quả'), ('Tôm', 100::numeric, 'g'), ('Lạc', 30::numeric, 'g'), ('Nước mắm', 20::numeric, 'ml'), ('Đường', 15::numeric, 'g'), ('Ớt', 1::numeric, 'quả')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Gọt vỏ xoài, bào sợi dài. Luộc chín tôm và giã dập lạc rang."},{"step":2,"content":"Pha nước mắm đường tỏi ớt chua ngọt vừa vị."},{"step":3,"content":"Trộn đều xoài, tôm với nước sốt, rắc lạc rang lên trên."}]'::JSONB,
+            'APPETIZER',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950729/app-goi-y/recipes/seed_salad.jpg',
+            180,
+            15,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (10, v_recipe_id, 4, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.'),
+            (2, v_recipe_id, 5, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (10, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Salad ức gà bơ dầu giấm healthy')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            1,
+            'Salad ức gà bơ dầu giấm healthy',
+            'Bữa phụ hoặc bữa tối ít tinh bột giàu chất béo tốt từ quả bơ và protein từ ức gà.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Thịt gà ức', 150::numeric, 'g'), ('Bơ', 0.5::numeric, 'quả'), ('Xà lách', 120::numeric, 'g'), ('Cà chua', 1::numeric, 'quả'), ('Giấm gạo', 15::numeric, 'ml'), ('Mật ong', 10::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Áp chảo chín ức gà rồi thái lát mỏng vừa ăn."},{"step":2,"content":"Rửa sạch xà lách, cắt miếng bơ và cà chua."},{"step":3,"content":"Pha giấm gạo, mật ong và chút muối tiêu rồi rưới đều lên salad."}]'::JSONB,
+            'APPETIZER',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950729/app-goi-y/recipes/seed_salad.jpg',
+            290,
+            15,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (1, v_recipe_id, 4, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.'),
+            (3, v_recipe_id, 5, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (1, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Trà chanh sả mật ong giải nhiệt')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            2,
+            'Trà chanh sả mật ong giải nhiệt',
+            'Thức uống thanh lọc cơ thể với hương sả tươi, chanh thanh mát và vị ngọt dịu từ mật ong.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Trà xanh', 10::numeric, 'g'), ('Sả tươi', 2::numeric, 'củ'), ('Chanh', 1::numeric, 'quả'), ('Mật ong', 20::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Đập dập sả đun sôi với 400ml nước trong 5 phút rồi hãm trà xanh 3 phút, lọc bã."},{"step":2,"content":"Để nước trà ấm rồi khuấy đều cùng mật ong và nước cốt chanh."},{"step":3,"content":"Thêm đá viên và vài lát chanh tươi để thưởng thức mát lạnh."}]'::JSONB,
+            'DRINK',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950737/app-goi-y/recipes/seed_drink.jpg',
+            95,
+            10,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (2, v_recipe_id, 5, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!'),
+            (4, v_recipe_id, 5, 'Hương vị hài hòa, cả nhà mình rất thích món này.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (2, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Sữa chua trái cây hạt chia')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            3,
+            'Sữa chua trái cây hạt chia',
+            'Sữa chua mát lạnh kết hợp dâu tây, chuối, táo và hạt chia giàu chất xơ tốt cho vóc dáng.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Sữa chua', 150::numeric, 'g'), ('Dâu tây', 80::numeric, 'g'), ('Chuối', 1::numeric, 'quả'), ('Hạt chia', 10::numeric, 'g'), ('Mật ong', 10::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Rửa sạch dâu tây cắt đôi, chuối thái lát tròn vừa ăn."},{"step":2,"content":"Múc sữa chua ra bát, rắc hạt chia lên trên cho nở nhẹ 3 phút."},{"step":3,"content":"Xếp hoa quả lên mặt và rưới một chút mật ong."}]'::JSONB,
+            'DESSERT',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950735/app-goi-y/recipes/seed_yogurtDessert.jpg',
+            185,
+            5,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (3, v_recipe_id, 4, 'Hương vị hài hòa, cả nhà mình rất thích món này.'),
+            (5, v_recipe_id, 5, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (3, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Bánh chuối yến mạch áp chảo')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            4,
+            'Bánh chuối yến mạch áp chảo',
+            'Bánh chuối thơm mềm không cần lò nướng, làm từ yến mạch nguyên chất phù hợp ăn sáng hoặc tráng miệng.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Chuối', 2::numeric, 'quả'), ('Yến mạch', 80::numeric, 'g'), ('Trứng gà', 1::numeric, 'quả'), ('Mật ong', 15::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Nghiền nhuyễn chuối chín rồi trộn đều cùng trứng gà và yến mạch để 5 phút cho nở."},{"step":2,"content":"Làm nóng chảo chống dính lửa nhỏ, múc từng muôi bột vào áp chảo 2 phút mỗi mặt."},{"step":3,"content":"Xếp bánh ra đĩa, rưới mật ong và trang trí vài lát chuối tươi."}]'::JSONB,
+            'DESSERT',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950735/app-goi-y/recipes/seed_pancakeDessert.jpg',
+            240,
+            15,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (4, v_recipe_id, 4, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.'),
+            (6, v_recipe_id, 5, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (4, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Chè đậu xanh hạt sen thanh mát')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            5,
+            'Chè đậu xanh hạt sen thanh mát',
+            'Đậu xanh bùi thơm cùng hạt sen ninh mềm trong nước đường phèn thanh dịu giải nhiệt mùa hè.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Đậu xanh', 150::numeric, 'g'), ('Hạt sen', 80::numeric, 'g'), ('Đường', 45::numeric, 'g'), ('Nước cốt dừa', 30::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Ngâm đậu xanh và hạt sen 1 giờ cho nhanh mềm rồi rửa sạch."},{"step":2,"content":"Ninh hạt sen trước 15 phút rồi cho đậu xanh vào nấu mềm nhừ."},{"step":3,"content":"Thêm đường khuấy tan, chan chút nước cốt dừa khi ăn nóng hoặc lạnh."}]'::JSONB,
+            'DESSERT',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950736/app-goi-y/recipes/seed_sweetDessert.jpg',
+            220,
+            35,
+            'MEDIUM',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (5, v_recipe_id, 5, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.'),
+            (7, v_recipe_id, 5, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (5, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Chè ngô nước cốt dừa dẻo thơm')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            6,
+            'Chè ngô nước cốt dừa dẻo thơm',
+            'Hạt ngô ngọt giòn hòa quyện nước cốt dừa béo ngậy và bột năng sánh dẻo.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Ngô', 2::numeric, 'bắp'), ('Nước cốt dừa', 80::numeric, 'ml'), ('Bột năng', 25::numeric, 'g'), ('Đường', 40::numeric, 'g')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Tách hạt ngô ngọt, đun sôi cùi ngô lấy nước ngọt thanh rồi vớt bỏ cùi."},{"step":2,"content":"Cho hạt ngô vào nấu chín mềm, thêm đường và nước bột năng khuấy sánh."},{"step":3,"content":"Múc chè ra chén, rưới nước cốt dừa béo thơm lên mặt."}]'::JSONB,
+            'DESSERT',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950736/app-goi-y/recipes/seed_sweetDessert.jpg',
+            250,
+            25,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (6, v_recipe_id, 4, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!'),
+            (8, v_recipe_id, 5, 'Hương vị hài hòa, cả nhà mình rất thích món này.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (6, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Sinh tố bơ xoài sữa chua')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            7,
+            'Sinh tố bơ xoài sữa chua',
+            'Sinh tố sánh mịn tự nhiên từ bơ béo ngậy, xoài chín ngọt và sữa chua mát dịu.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Bơ', 1::numeric, 'quả'), ('Xoài', 0.5::numeric, 'quả'), ('Sữa chua', 100::numeric, 'g'), ('Sữa đặc', 15::numeric, 'ml')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Tách thịt bơ và xoài chín cắt nhỏ."},{"step":2,"content":"Cho tất cả nguyên liệu cùng ít đá bào vào máy xay nhuyễn mịn."},{"step":3,"content":"Rót ra ly thưởng thức ngay."}]'::JSONB,
+            'DESSERT',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950737/app-goi-y/recipes/seed_drink.jpg',
+            230,
+            7,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (7, v_recipe_id, 4, 'Hương vị hài hòa, cả nhà mình rất thích món này.'),
+            (9, v_recipe_id, 5, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (7, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Táo áp chảo mật ong bột quế')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            8,
+            'Táo áp chảo mật ong bột quế',
+            'Những lát táo ấm mềm thơm nức mùi quế và mật ong, món tráng miệng nhẹ nhàng kiểu Âu.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Táo', 2::numeric, 'quả'), ('Mật ong', 20::numeric, 'ml'), ('Bột quế', 3::numeric, 'g'), ('Chanh', 0.5::numeric, 'quả')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Táo rửa sạch bỏ lõi, cắt múi cau dày đều, vắt ít nước chanh để không thâm."},{"step":2,"content":"Áp chảo táo lửa vừa với mật ong và bột quế trong 6-7 phút đến khi táo mềm bóng."},{"step":3,"content":"Bày ra đĩa, có thể ăn kèm một muỗng sữa chua."}]'::JSONB,
+            'DESSERT',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950735/app-goi-y/recipes/seed_pancakeDessert.jpg',
+            160,
+            12,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (8, v_recipe_id, 5, 'Nhanh gọn mà vẫn đủ dinh dưỡng, chắc chắn sẽ nấu lại.'),
+            (10, v_recipe_id, 5, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (8, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Thanh long sữa chua hạt điều giòn')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            9,
+            'Thanh long sữa chua hạt điều giòn',
+            'Tráng miệng tươi mát nhiều vitamin C kết hợp độ bùi giòn của hạt điều rang.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Thanh long', 1::numeric, 'quả'), ('Sữa chua', 120::numeric, 'g'), ('Hạt điều', 20::numeric, 'g')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Cắt thanh long thành khối vuông nhỏ, để ngăn mát 15 phút nếu thích lạnh."},{"step":2,"content":"Cho thanh long vào bát, rưới sữa chua và rắc hạt điều giã dập lên trên."}]'::JSONB,
+            'DESSERT',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950735/app-goi-y/recipes/seed_yogurtDessert.jpg',
+            175,
+            5,
+            'EASY',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (9, v_recipe_id, 4, 'Món này rất dễ làm, gia vị vừa vặn và đưa cơm.'),
+            (1, v_recipe_id, 5, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (9, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM recipe WHERE LOWER(title) = LOWER('Chè đậu đỏ nước cốt dừa')) THEN
+        INSERT INTO recipe (author_id, title, description, ingredients_json, steps_json, dish_type, image_url, total_calories, cooking_time, difficulty, status)
+        SELECT
+            10,
+            'Chè đậu đỏ nước cốt dừa',
+            'Hạt đậu đỏ ninh mềm bở ngọt bùi quyện nước cốt dừa thơm béo chuẩn vị.',
+            (
+                SELECT jsonb_agg(jsonb_build_object('id', i.ingredient_id, 'name', i.name, 'qty', v.qty, 'unit', v.unit))
+                FROM (VALUES ('Đậu đỏ', 180::numeric, 'g'), ('Nước cốt dừa', 80::numeric, 'ml'), ('Đường', 50::numeric, 'g'), ('Muối', 2::numeric, 'g')) AS v(ing_name, qty, unit)
+                JOIN LATERAL (
+                    SELECT ingredient_id, name FROM ingredient
+                    WHERE LOWER(name) = LOWER(v.ing_name)
+                    ORDER BY ingredient_id ASC LIMIT 1
+                ) i ON TRUE
+            ),
+            '[{"step":1,"content":"Ngâm đậu đỏ qua đêm hoặc 3 giờ, sau đó ninh lửa nhỏ 35 phút đến khi hạt bở mềm."},{"step":2,"content":"Thêm đường vào rim nhẹ 10 phút cho hạt đậu ngấm ngọt."},{"step":3,"content":"Múc ra ly và chan nước cốt dừa nấu cùng chút muối lên trên."}]'::JSONB,
+            'DESSERT',
+            'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950736/app-goi-y/recipes/seed_sweetDessert.jpg',
+            270,
+            45,
+            'MEDIUM',
+            'APPROVED'
+        RETURNING recipe_id INTO v_recipe_id;
+
+        INSERT INTO recipe_ingredient_map (recipe_id, ingredient_id)
+        SELECT v_recipe_id, (item->>'id')::INT
+        FROM recipe r
+        CROSS JOIN LATERAL jsonb_array_elements(r.ingredients_json) AS item
+        WHERE r.recipe_id = v_recipe_id
+        ON CONFLICT (recipe_id, ingredient_id) DO NOTHING;
+
+        INSERT INTO rating (user_id, recipe_id, score, comment) VALUES
+            (10, v_recipe_id, 4, 'Công thức trình bày rõ ràng, làm theo lần đầu đã thành công!'),
+            (2, v_recipe_id, 5, 'Hương vị hài hòa, cả nhà mình rất thích món này.');
+        INSERT INTO favorite_recipe (user_id, recipe_id) VALUES (10, v_recipe_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+END $$;
+
+-- 16.4 Bổ sung 16 tổ hợp mâm cơm theo mục tiêu (LOSE_WEIGHT, MAINTAIN, GAIN_WEIGHT)
+DO $$
+DECLARE
+    v_meal_set_id INT;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm cơm gia đình truyền thống')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm cơm gia đình truyền thống', 920, 'DINNER', 1, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950733/app-goi-y/recipes/seed_feast.jpg', 'MAINTAIN')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('sườn non ram mặn ngọt', 'canh rau ngót thịt heo băm', 'rau muống xào tỏi giòn xanh', 'sữa chua trái cây hạt chia') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (1, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm cơm Eat Clean giảm cân nhẹ bụng')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm cơm Eat Clean giảm cân nhẹ bụng', 590, 'LUNCH', 2, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950729/app-goi-y/recipes/seed_salad.jpg', 'LOSE_WEIGHT')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('ức gà nướng mật ong chanh sả', 'salad ức gà bơ dầu giấm healthy', 'thanh long sữa chua hạt điều giòn') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (2, v_meal_set_id) ON CONFLICT DO NOTHING;
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (1, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm tăng cơ giàu Protein sau tập')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm tăng cơ giàu Protein sau tập', 1050, 'DINNER', 3, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950726/app-goi-y/recipes/seed_chicken.jpg', 'GAIN_WEIGHT')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('gà xào nấm hương cải ngọt', 'thịt viên sốt cà chua nấm rơm', 'canh bí đỏ đậu phộng thịt băm', 'bánh chuối yến mạch áp chảo') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (3, v_meal_set_id) ON CONFLICT DO NOTHING;
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (1, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Bữa sáng năng lượng 15 phút')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Bữa sáng năng lượng 15 phút', 650, 'BREAKFAST', 4, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950724/app-goi-y/recipes/seed_noodleSoup.jpg', 'MAINTAIN')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('phở bò tái chín thanh ngọt', 'sữa chua trái cây hạt chia') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (4, v_meal_set_id) ON CONFLICT DO NOTHING;
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (1, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Bữa sáng Healthy thanh lọc')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Bữa sáng Healthy thanh lọc', 420, 'BREAKFAST', 5, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950735/app-goi-y/recipes/seed_pancakeDessert.jpg', 'LOSE_WEIGHT')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('bánh chuối yến mạch áp chảo', 'trà chanh sả mật ong giải nhiệt', 'táo áp chảo mật ong bột quế') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (5, v_meal_set_id) ON CONFLICT DO NOTHING;
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (1, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm cơm cá lóc miền Tây dân dã')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm cơm cá lóc miền Tây dân dã', 700, 'LUNCH', 6, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950726/app-goi-y/recipes/seed_salmon.jpg', 'MAINTAIN')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('cá lóc kho tiêu tỏi ớt', 'canh bầu nấu tôm tươi', 'rau muống xào tỏi giòn xanh', 'chè đậu xanh hạt sen thanh mát') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (6, v_meal_set_id) ON CONFLICT DO NOTHING;
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (1, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm hải sản cuối tuần tươi ngon')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm hải sản cuối tuần tươi ngon', 930, 'DINNER', 7, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950734/app-goi-y/recipes/seed_seafood.jpg', 'GAIN_WEIGHT')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('tôm sú rim mặn ngọt', 'mực xào cần tây cà rốt', 'canh chua nghêu cà chua thơm ngọt', 'chè ngô nước cốt dừa dẻo thơm') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (7, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm cơm văn phòng nấu nhanh 20 phút')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm cơm văn phòng nấu nhanh 20 phút', 730, 'LUNCH', 8, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950732/app-goi-y/recipes/seed_ricePlate.jpg', 'MAINTAIN')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('cơm chiên trứng chả lụa đậu cô ve', 'canh rau ngót thịt heo băm', 'trà chanh sả mật ong giải nhiệt') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (8, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm thịt kho tàu chuẩn vị Tết')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm thịt kho tàu chuẩn vị Tết', 920, 'DINNER', 9, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950732/app-goi-y/recipes/seed_ricePlate.jpg', 'GAIN_WEIGHT')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('thịt kho tàu trứng cút', 'cải thìa xào nấm đông cô dầu hào', 'canh chua nghêu cà chua thơm ngọt', 'chè đậu đỏ nước cốt dừa') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (9, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm đạm nhẹ dễ tiêu cho buổi tối')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm đạm nhẹ dễ tiêu cho buổi tối', 560, 'DINNER', 10, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950731/app-goi-y/recipes/seed_egg.jpg', 'LOSE_WEIGHT')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('đậu hũ non hấp trứng thịt băm', 'canh bầu nấu tôm tươi', 'sinh tố bơ xoài sữa chua') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (10, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm cá hồi Omega-3 giữ dáng')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm cá hồi Omega-3 giữ dáng', 620, 'LUNCH', 1, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950726/app-goi-y/recipes/seed_salmon.jpg', 'LOSE_WEIGHT')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('cá hồi áp chảo', 'cải thìa xào nấm đông cô dầu hào', 'thanh long sữa chua hạt điều giòn') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (1, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm miến hải sản đổi vị')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm miến hải sản đổi vị', 790, 'LUNCH', 2, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950724/app-goi-y/recipes/seed_noodleBowl.jpg', 'MAINTAIN')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('miến xào tôm mực hải sản', 'gỏi xoài xanh tôm khô giòn ngọt', 'sữa chua trái cây hạt chia') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (2, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm cá basa nghệ thì là chuẩn Bắc')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm cá basa nghệ thì là chuẩn Bắc', 740, 'DINNER', 3, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950726/app-goi-y/recipes/seed_salmon.jpg', 'MAINTAIN')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('cá basa áp chảo sốt nghệ thì là', 'rau muống xào tỏi giòn xanh', 'canh chua nghêu cà chua thơm ngọt', 'chè ngô nước cốt dừa dẻo thơm') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (3, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm cơm sườn non đầy đủ dinh dưỡng')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm cơm sườn non đầy đủ dinh dưỡng', 950, 'LUNCH', 4, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950727/app-goi-y/recipes/seed_grilledMeat.jpg', 'GAIN_WEIGHT')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('sườn non ram mặn ngọt', 'đậu hũ non hấp trứng thịt băm', 'canh bầu nấu tôm tươi', 'sinh tố bơ xoài sữa chua') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (4, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm nhẹ buổi trưa ít tinh bột')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm nhẹ buổi trưa ít tinh bột', 610, 'LUNCH', 5, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950729/app-goi-y/recipes/seed_salad.jpg', 'LOSE_WEIGHT')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('salad ức gà bơ dầu giấm healthy', 'đậu hũ non hấp trứng thịt băm', 'trà chanh sả mật ong giải nhiệt') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (5, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM meal_set WHERE LOWER(name) = LOWER('Mâm tối gia đình đầm ấm cuối tuần')) THEN
+        INSERT INTO meal_set (name, target_calories, meal_type, user_id, image_url, goal_type)
+        VALUES ('Mâm tối gia đình đầm ấm cuối tuần', 1080, 'DINNER', 6, 'https://res.cloudinary.com/dv1cw8gbs/image/upload/v1796950733/app-goi-y/recipes/seed_feast.jpg', 'GAIN_WEIGHT')
+        RETURNING meal_set_id INTO v_meal_set_id;
+
+        INSERT INTO meal_set_recipe (meal_set_id, recipe_id)
+        SELECT v_meal_set_id, r.recipe_id
+        FROM recipe r
+        WHERE LOWER(r.title) IN ('tôm sú rim mặn ngọt', 'thịt viên sốt cà chua nấm rơm', 'canh bí đỏ đậu phộng thịt băm', 'chè đậu xanh hạt sen thanh mát') AND r.status = 'APPROVED'
+        ON CONFLICT (meal_set_id, recipe_id) DO NOTHING;
+
+        INSERT INTO favorite_meal_set (user_id, meal_set_id) VALUES (6, v_meal_set_id) ON CONFLICT DO NOTHING;
+    END IF;
+
+END $$;
+
+-- Kiểm tra khóa ngoại và số lượng dữ liệu seed trước khi hoàn tất.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM recipe_ingredient_map rim LEFT JOIN recipe r ON r.recipe_id = rim.recipe_id LEFT JOIN ingredient i ON i.ingredient_id = rim.ingredient_id WHERE r.recipe_id IS NULL OR i.ingredient_id IS NULL) THEN
+        RAISE EXCEPTION 'Mapping recipe_ingredient_map không hợp lệ';
+    END IF;
+    IF EXISTS (SELECT 1 FROM meal_set_recipe msr LEFT JOIN meal_set ms ON ms.meal_set_id = msr.meal_set_id LEFT JOIN recipe r ON r.recipe_id = msr.recipe_id WHERE ms.meal_set_id IS NULL OR r.recipe_id IS NULL) THEN
+        RAISE EXCEPTION 'Mapping meal_set_recipe không hợp lệ';
+    END IF;
+END $$;
+
+COMMIT;

@@ -320,14 +320,13 @@ def parse_data_sql():
         for uid, rid in pairs:
             user_roles.append((int(uid), int(rid)))
 
-    # 4. Parse both ingredient blocks
+    # 4. Parse all ingredient blocks
     raw_items = []
-    ing1_match = re.search(
+    for ing1_match in re.finditer(
         r"INSERT INTO ingredient\s*\(name,\s*type,\s*is_common\)\s*VALUES\s*(.*?);",
         sql,
         re.IGNORECASE | re.DOTALL,
-    )
-    if ing1_match:
+    ):
         rows = re.findall(
             r"\(\s*'([^']*)'\s*,\s*'([^']*)'\s*,\s*(true|false)\s*\)",
             ing1_match.group(1),
@@ -342,12 +341,11 @@ def parse_data_sql():
                 "keywords": name.strip().lower(),
             })
 
-    ing2_match = re.search(
-        r"FROM\s*\(\s*VALUES\s*(.*?)\)\s*AS\s*v",
+    for ing2_match in re.finditer(
+        r"INSERT INTO ingredient\s*\(name,\s*type,\s*is_common,\s*status,\s*keywords\)\s*SELECT\b.*?FROM\s*\(\s*VALUES\s*(.*?)\)\s*AS\s*v\s*\(name,\s*type,\s*is_common,\s*keywords\)",
         sql,
         re.IGNORECASE | re.DOTALL,
-    )
-    if ing2_match:
+    ):
         rows2 = re.findall(
             r"\(\s*'([^']*)'\s*,\s*'([^']*)'\s*,\s*(true|false)\s*,\s*'([^']*)'\s*\)",
             ing2_match.group(1),
@@ -776,6 +774,62 @@ def ensure_rbac_demo_accounts(db):
         })
 
 
+def build_product_doc(pid: int, item: dict, created_now: str) -> dict:
+    """Build a normalized MongoDB product document from a parsed Data.sql item."""
+    name = item["name"]
+    itype = item["type"]
+    if name in PRICE_CATALOG:
+        price, unit, stock, desc = PRICE_CATALOG[name]
+    else:
+        base_price, unit, stock = CATEGORY_DEFAULT_PRICES.get(itype, (30000, "1 phần", 30))
+        price = base_price
+        desc = f"{name} tươi sạch chọn lọc, nguồn gốc rõ ràng."
+
+    original_price = None
+    if item["is_common"] and (pid - 1) % 4 == 0:
+        original_price = int(round(price * 1.15 / 1000) * 1000)
+
+    return {
+        "product_id": pid,
+        "sku": f"SV-{pid:04d}",
+        "name": name,
+        "type": itype,
+        "price": price,
+        "original_price": original_price,
+        "unit": unit,
+        "stock": stock,
+        "is_common": bool(item["is_common"]),
+        "status": item["status"],
+        "keywords": item["keywords"],
+        "description": desc,
+        "image_url": "",
+        "created_at": created_now,
+    }
+
+
+def sync_products_from_data_sql(db) -> int:
+    """Insert any new products from Data.sql into db.products without touching existing items."""
+    _, _, _, cleaned_products = parse_data_sql()
+    existing_docs = list(db.products.find({}, {"name": 1, "product_id": 1, "_id": 0}))
+    existing_names = {str(p.get("name") or "").strip().lower() for p in existing_docs}
+    max_pid = max((int(p.get("product_id") or 0) for p in existing_docs), default=0)
+    db.counters.update_one({"_id": "product_id"}, {"$max": {"seq": max_pid}}, upsert=True)
+
+    created_now = now_str()
+    new_docs = []
+    for item in cleaned_products:
+        key = item["name"].strip().lower()
+        if not key or key in existing_names:
+            continue
+        existing_names.add(key)
+        pid = get_next_sequence(db, "product_id")
+        new_docs.append(build_product_doc(pid, item, created_now))
+
+    if new_docs:
+        db.products.insert_many(new_docs)
+    return len(new_docs)
+
+
 def init_db(force_reseed: bool = False):
     db = get_db()
     ensure_indexes(db)
@@ -788,8 +842,10 @@ def init_db(force_reseed: bool = False):
     if db.products.count_documents({}) > 0:
         ensure_product_skus(db)
         ensure_rbac_demo_accounts(db)
+        added = sync_products_from_data_sql(db)
         return {
             "seeded": False,
+            "added_products": added,
             "products": db.products.count_documents({}),
             "users": db.users.count_documents({}),
             "orders": db.orders.count_documents({}),
@@ -832,37 +888,9 @@ def init_db(force_reseed: bool = False):
     product_docs = []
     products_by_name = {}
     for pid, item in enumerate(cleaned_products, start=1):
-        name = item["name"]
-        itype = item["type"]
-        if name in PRICE_CATALOG:
-            price, unit, stock, desc = PRICE_CATALOG[name]
-        else:
-            base_price, unit, stock = CATEGORY_DEFAULT_PRICES.get(itype, (30000, "1 phần", 30))
-            price = base_price
-            desc = f"{name} tươi sạch chọn lọc, nguồn gốc rõ ràng."
-
-        original_price = None
-        if item["is_common"] and (pid - 1) % 4 == 0:
-            original_price = int(round(price * 1.15 / 1000) * 1000)
-
-        pdoc = {
-            "product_id": pid,
-            "sku": f"SV-{pid:04d}",
-            "name": name,
-            "type": itype,
-            "price": price,
-            "original_price": original_price,
-            "unit": unit,
-            "stock": stock,
-            "is_common": bool(item["is_common"]),
-            "status": item["status"],
-            "keywords": item["keywords"],
-            "description": desc,
-            "image_url": "",
-            "created_at": created_now,
-        }
+        pdoc = build_product_doc(pid, item, created_now)
         product_docs.append(pdoc)
-        products_by_name[name] = pdoc
+        products_by_name[item["name"]] = pdoc
 
     if product_docs:
         db.products.insert_many(product_docs)

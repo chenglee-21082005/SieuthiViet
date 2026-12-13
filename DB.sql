@@ -3,8 +3,6 @@
 --DROP TABLE IF EXISTS message_queue_log CASCADE;
 -- =======================================================
 DROP TABLE IF EXISTS
-    user_achievement,
-    achievement,
     message_queue_log,
     login_history,
     audit_log,
