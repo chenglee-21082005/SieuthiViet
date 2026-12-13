@@ -1329,6 +1329,20 @@ body {
   vertical-align: top;
 }
 
+.orders-table th:nth-child(6),
+.orders-table td:nth-child(6) {
+  min-width: 155px;
+  white-space: nowrap;
+}
+
+.orders-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
 .order-cell-main {
   font-weight: 600;
   color: var(--text);
@@ -1693,10 +1707,11 @@ body {
 /* Status Pills */
 .status-pill {
   display: inline-block;
-  padding: 4px 11px;
+  padding: 5px 12px;
   border-radius: 999px;
   font-size: 0.79rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .status-ACTIVE, .status-COMPLETED { background: var(--success-light); color: var(--success); }

@@ -402,28 +402,31 @@
             <h2>Đơn đi chợ hộ &amp; Điều phối vận chuyển</h2>
           </div>
           <div class="head-actions">
-            <input
-              type="search"
-              id="adminOrderSearch"
-              class="order-search-input"
-              placeholder="Tìm mã đơn, tên, SĐT..."
-              aria-label="Tìm kiếm đơn hàng"
-            />
-            <select id="adminOrderStatusSelect" class="select-control" aria-label="Lọc trạng thái đơn hàng">
-              <option value="">Tất cả trạng thái</option>
-              <option value="PENDING_CHECK">Chờ kiểm tra</option>
-              <option value="STORE_CONFIRMED">Đã xác nhận</option>
-              <option value="DISPATCH_GROUP">Chuyển VC / Tìm shipper</option>
-              <option value="SHIPPER_ASSIGNED">Đã có shipper</option>
-              <option value="SHIPPING">Đang giao</option>
-              <option value="COMPLETED">Hoàn thành</option>
-              <option value="CANCELLED">Đã hủy</option>
-            </select>
             <button class="btn btn-primary" id="simulateOrderBtn">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
               Mô phỏng đơn từ NutriChef
             </button>
           </div>
+        </div>
+
+        <div class="orders-toolbar">
+          <input
+            type="search"
+            id="adminOrderSearch"
+            class="order-search-input"
+            placeholder="Tìm mã đơn, tên, SĐT..."
+            aria-label="Tìm kiếm đơn hàng"
+          />
+          <select id="adminOrderStatusSelect" class="select-control" aria-label="Lọc trạng thái đơn hàng">
+            <option value="">Tất cả trạng thái</option>
+            <option value="PENDING_CHECK">Chờ kiểm tra</option>
+            <option value="STORE_CONFIRMED">Đã xác nhận</option>
+            <option value="DISPATCH_GROUP">Chuyển VC / Tìm shipper</option>
+            <option value="SHIPPER_ASSIGNED">Đã có shipper</option>
+            <option value="SHIPPING">Đang giao</option>
+            <option value="COMPLETED">Hoàn thành</option>
+            <option value="CANCELLED">Đã hủy</option>
+          </select>
         </div>
 
         <div class="table-wrap">

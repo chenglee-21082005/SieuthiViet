@@ -17,10 +17,10 @@ const CATEGORY_LABELS = {
 };
 
 const ORDER_STATUS_LABELS = {
-  PENDING: 'Chờ siêu thị kiểm tra',
-  PENDING_CHECK: 'Chờ siêu thị kiểm tra',
-  CONFIRMED: 'Siêu thị đã xác nhận',
-  STORE_CONFIRMED: 'Siêu thị đã xác nhận',
+  PENDING: 'Chờ kiểm tra',
+  PENDING_CHECK: 'Chờ kiểm tra',
+  CONFIRMED: 'Đã xác nhận',
+  STORE_CONFIRMED: 'Đã xác nhận',
   DISPATCHED_TO_CARRIER: 'Đã chuyển vận chuyển',
   FINDING_SHIPPER: 'Đang tìm shipper',
   SHIPPER_ASSIGNED: 'Shipper đã nhận đơn',
@@ -1846,11 +1846,11 @@ function renderAdminOrdersList() {
     const haystack = [
       `#${o.order_id}`,
       String(o.order_id || ''),
-      o.external_order_ref || '',
+      o.external_order_code || o.external_order_ref || '',
       o.source || '',
       o.recipient_name || '',
       o.customer_name || '',
-      o.recipient_phone || '',
+      o.phone || o.recipient_phone || '',
       o.tracking_code || '',
       o.carrier_name || '',
       itemNames,
@@ -1875,8 +1875,6 @@ function renderAdminOrdersList() {
       const firstNames = items.slice(0, 2).map((it) => `${it.product_name} ×${it.quantity}`).join(', ');
       const extraCount = items.length > 2 ? ` +${items.length - 2} món` : '';
       const statusLabel = ORDER_STATUS_LABELS[o.status] || o.status;
-      const stepIdx = getOrderStepIndex(o.status);
-      const stepHint = stepIdx >= 0 ? `Bước ${stepIdx + 1}/6` : 'Đã hủy';
       const shipFeeText = o.actual_shipping_fee != null
         ? `Ship thực: ${formatVND(o.actual_shipping_fee)}`
         : `Ship dự kiến: ${formatVND(o.estimated_shipping_fee ?? 0)}`;
@@ -1909,7 +1907,6 @@ function renderAdminOrdersList() {
           <td>${carrierLine}</td>
           <td>
             <span class="status-pill status-${escapeHtml(o.status)}">${escapeHtml(statusLabel)}</span>
-            <div class="order-cell-sub">${stepHint}</div>
           </td>
           <td>
             <div class="table-actions-cell">
