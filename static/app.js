@@ -93,6 +93,8 @@ const state = {
   filters: { q: '', type: '', common: false, sort: 'featured' },
   currentPage: 1,
   pageSize: 20,
+  adminPageSize: 15,
+  adminPages: { products: 1, orders: 1, users: 1, shifts: 1 },
   currentView: 'store',
   adminTab: 'overview',
   adminOrderFilter: '',
@@ -543,32 +545,31 @@ function buildPageNumbers(current, total) {
   return pages;
 }
 
-function renderPagination(totalItems) {
-  const pagEl = $('productPagination');
+function renderPaginationBar(pagEl, currentPage, totalItems, pageSize, onPageChange) {
   if (!pagEl) return;
-  const totalPages = Math.ceil(totalItems / state.pageSize);
+  const totalPages = Math.ceil(totalItems / pageSize);
   if (totalPages <= 1) {
     pagEl.innerHTML = '';
     pagEl.classList.add('hidden');
     return;
   }
 
-  const pageNums = buildPageNumbers(state.currentPage, totalPages);
+  const pageNums = buildPageNumbers(currentPage, totalPages);
 
   pagEl.classList.remove('hidden');
   pagEl.innerHTML = `
     <div class="pagination-controls">
-      <button type="button" class="page-btn page-nav" data-page="${state.currentPage - 1}" ${state.currentPage === 1 ? 'disabled' : ''}>
+      <button type="button" class="page-btn page-nav" data-page="${currentPage - 1}" ${currentPage === 1 ? 'disabled' : ''}>
         ← Trước
       </button>
       ${pageNums
         .map((item) =>
           item === '...'
             ? `<span class="page-ellipsis">…</span>`
-            : `<button type="button" class="page-btn ${item === state.currentPage ? 'active' : ''}" data-page="${item}">${item}</button>`
+            : `<button type="button" class="page-btn ${item === currentPage ? 'active' : ''}" data-page="${item}">${item}</button>`
         )
         .join('')}
-      <button type="button" class="page-btn page-nav" data-page="${state.currentPage + 1}" ${state.currentPage === totalPages ? 'disabled' : ''}>
+      <button type="button" class="page-btn page-nav" data-page="${currentPage + 1}" ${currentPage === totalPages ? 'disabled' : ''}>
         Sau →
       </button>
     </div>
@@ -577,11 +578,31 @@ function renderPagination(totalItems) {
   pagEl.querySelectorAll('[data-page]').forEach((btn) => {
     btn.onclick = () => {
       const target = Number(btn.dataset.page);
-      if (!target || target === state.currentPage || target < 1 || target > totalPages) return;
-      state.currentPage = target;
-      renderProducts();
-      $('catalogSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!target || target === currentPage || target < 1 || target > totalPages) return;
+      onPageChange(target);
     };
+  });
+}
+
+function paginateAdminList(items, key) {
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / state.adminPageSize));
+  if (state.adminPages[key] > totalPages) state.adminPages[key] = totalPages;
+  if (state.adminPages[key] < 1) state.adminPages[key] = 1;
+  const currentPage = state.adminPages[key];
+  const startIdx = (currentPage - 1) * state.adminPageSize;
+  return {
+    pageItems: items.slice(startIdx, startIdx + state.adminPageSize),
+    currentPage,
+    total,
+  };
+}
+
+function renderPagination(totalItems) {
+  renderPaginationBar($('productPagination'), state.currentPage, totalItems, state.pageSize, (target) => {
+    state.currentPage = target;
+    renderProducts();
+    $('catalogSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
 
@@ -1522,7 +1543,15 @@ function renderAdminProductsTable() {
     return true;
   });
 
-  $('adminProductsTbody').innerHTML = filtered
+  if (!filtered.length) {
+    $('adminProductsTbody').innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center; padding:18px;">Không tìm thấy sản phẩm phù hợp.</td></tr>';
+    renderPaginationBar($('adminProductsPagination'), 1, 0, state.adminPageSize, () => {});
+    return;
+  }
+
+  const { pageItems, currentPage, total } = paginateAdminList(filtered, 'products');
+
+  $('adminProductsTbody').innerHTML = pageItems
     .map((p) => {
       const hasPhoto = Boolean(getSafeImageUrl(p.image_url));
       const sku = p.sku || `SV-${String(p.product_id).padStart(4, '0')}`;
@@ -1565,6 +1594,12 @@ function renderAdminProductsTable() {
   });
   $('adminProductsTbody').querySelectorAll('[data-del-prod]').forEach((btn) => {
     btn.onclick = () => deleteOrHideProduct(Number(btn.dataset.delProd));
+  });
+
+  renderPaginationBar($('adminProductsPagination'), currentPage, total, state.adminPageSize, (target) => {
+    state.adminPages.products = target;
+    renderAdminProductsTable();
+    $('adminTabProducts').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
 
@@ -1794,6 +1829,11 @@ function renderOverviewPendingOrders() {
     })
     .join('');
   bindOrderTableActions(tbody);
+  renderPaginationBar($('adminOrdersPagination'), currentPage, total, state.adminPageSize, (target) => {
+    state.adminPages.orders = target;
+    renderAdminOrdersList();
+    $('adminTabOrders').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 function renderAdminOrdersList() {
@@ -1832,10 +1872,13 @@ function renderAdminOrdersList() {
         </td>
       </tr>
     `;
+    renderPaginationBar($('adminOrdersPagination'), 1, 0, state.adminPageSize, () => {});
     return;
   }
 
-  tbody.innerHTML = filtered
+  const { pageItems, currentPage, total } = paginateAdminList(filtered, 'orders');
+
+  tbody.innerHTML = pageItems
     .map((o) => {
       const items = o.items || [];
       const firstNames = items.slice(0, 2).map((it) => `${it.product_name} ×${it.quantity}`).join(', ');
@@ -1890,6 +1933,11 @@ function renderAdminOrdersList() {
     .join('');
 
   bindOrderTableActions(tbody);
+  renderPaginationBar($('adminOrdersPagination'), currentPage, total, state.adminPageSize, (target) => {
+    state.adminPages.orders = target;
+    renderAdminOrdersList();
+    $('adminTabOrders').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 async function simulateNutriChefOrder() {
@@ -2404,6 +2452,7 @@ function renderAdminShiftsTable() {
 
   if (!filtered.length) {
     tbody.innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center; padding:18px;">Chưa có lịch phân ca nào.</td></tr>';
+    renderPaginationBar($('adminShiftsPagination'), 1, 0, state.adminPageSize, () => {});
     return;
   }
 
@@ -2414,7 +2463,9 @@ function renderAdminShiftsTable() {
     ABSENT: 'Vắng mặt',
   };
 
-  tbody.innerHTML = filtered
+  const { pageItems, currentPage, total } = paginateAdminList(filtered, 'shifts');
+
+  tbody.innerHTML = pageItems
     .map((sh) => {
       const stLabel = statusLabels[sh.status] || sh.status;
       const actions = [];
@@ -2479,6 +2530,12 @@ function renderAdminShiftsTable() {
       }
     };
   });
+
+  renderPaginationBar($('adminShiftsPagination'), currentPage, total, state.adminPageSize, (target) => {
+    state.adminPages.shifts = target;
+    renderAdminShiftsTable();
+    $('adminTabShifts').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 async function submitShiftAssign(e) {
@@ -2535,10 +2592,13 @@ function renderAdminUsersTable() {
 
   if (!filtered.length) {
     tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center; padding:18px;">Không tìm thấy tài khoản phù hợp.</td></tr>';
+    renderPaginationBar($('adminUsersPagination'), 1, 0, state.adminPageSize, () => {});
     return;
   }
 
-  tbody.innerHTML = filtered
+  const { pageItems, currentPage, total } = paginateAdminList(filtered, 'users');
+
+  tbody.innerHTML = pageItems
     .map((u) => {
       const isSelf = state.user && u.user_id === state.user.user_id;
       const nextStatus = u.status === 'ACTIVE' ? 'BLOCKED' : 'ACTIVE';
@@ -2618,6 +2678,12 @@ function renderAdminUsersTable() {
         showToast(err.message, true);
       }
     };
+  });
+
+  renderPaginationBar($('adminUsersPagination'), currentPage, total, state.adminPageSize, (target) => {
+    state.adminPages.users = target;
+    renderAdminUsersTable();
+    $('adminTabUsers').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
 
@@ -3058,10 +3124,10 @@ function bindEvents() {
   }
   if ($('refreshShiftsBtn')) $('refreshShiftsBtn').onclick = loadAdminShifts;
   if ($('shiftFilterDate')) $('shiftFilterDate').onchange = loadAdminShifts;
-  if ($('adminShiftSearch')) $('adminShiftSearch').oninput = renderAdminShiftsTable;
-  if ($('adminShiftStatusSelect')) $('adminShiftStatusSelect').onchange = renderAdminShiftsTable;
+  if ($('adminShiftSearch')) $('adminShiftSearch').oninput = () => { state.adminPages.shifts = 1; renderAdminShiftsTable(); };
+  if ($('adminShiftStatusSelect')) $('adminShiftStatusSelect').onchange = () => { state.adminPages.shifts = 1; renderAdminShiftsTable(); };
   if ($('staffScheduleSearch')) $('staffScheduleSearch').oninput = renderStaffScheduleView;
-  if ($('adminUserSearch')) $('adminUserSearch').oninput = renderAdminUsersTable;
+  if ($('adminUserSearch')) $('adminUserSearch').oninput = () => { state.adminPages.users = 1; renderAdminUsersTable(); };
   if ($('overviewPendingSearch')) $('overviewPendingSearch').oninput = renderOverviewPendingOrders;
 
   // Modals close
@@ -3105,6 +3171,7 @@ function bindEvents() {
   if ($('adminOrderSearch')) {
     $('adminOrderSearch').oninput = (e) => {
       state.adminOrderSearch = e.target.value;
+      state.adminPages.orders = 1;
       renderAdminOrdersList();
     };
   }
@@ -3112,6 +3179,7 @@ function bindEvents() {
   if ($('adminOrderStatusSelect')) {
     $('adminOrderStatusSelect').onchange = (e) => {
       state.adminOrderFilter = e.target.value;
+      state.adminPages.orders = 1;
       syncOrderFilterPills();
       renderAdminOrdersList();
     };
@@ -3135,8 +3203,8 @@ function bindEvents() {
   }
   $('closeAdminProductModal').onclick = () => $('adminProductModal').classList.add('hidden');
   $('adminProductForm').onsubmit = saveAdminProduct;
-  $('adminProductSearch').oninput = renderAdminProductsTable;
-  $('adminProductTypeFilter').onchange = renderAdminProductsTable;
+  $('adminProductSearch').oninput = () => { state.adminPages.products = 1; renderAdminProductsTable(); };
+  $('adminProductTypeFilter').onchange = () => { state.adminPages.products = 1; renderAdminProductsTable(); };
 
   // Shipping config & Quote Tester
   $('shippingConfigForm').onsubmit = saveShippingConfig;
