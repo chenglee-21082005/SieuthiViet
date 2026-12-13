@@ -1719,7 +1719,9 @@ body {
 .status-PENDING, .status-PENDING_CHECK { background: var(--warning-light); color: var(--warning); }
 .status-CONFIRMED, .status-STORE_CONFIRMED { background: var(--primary-light); color: var(--primary); }
 .status-DISPATCHED_TO_CARRIER, .status-FINDING_SHIPPER { background: var(--accent-soft); color: var(--accent); }
-.status-SHIPPER_ASSIGNED, .status-SHIPPING { background: var(--info-light); color: var(--info); }
+.status-SHIPPER_ASSIGNED, .status-SHIPPING, .status-SCHEDULED { background: var(--info-light); color: var(--info); }
+.status-CHECKED_IN { background: var(--primary-light); color: var(--primary); }
+.status-ABSENT { background: var(--danger-light); color: var(--danger); }
 
 /* Admin Tables */
 .admin-toolbar {

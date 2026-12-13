@@ -2345,7 +2345,7 @@ function renderStaffScheduleView() {
               <div class="schedule-card-date">${escapeHtml(sh.work_date)}</div>
               <div class="schedule-card-slot">${escapeHtml(sh.shift_label)}</div>
             </div>
-            <span class="status-pill">${escapeHtml(stLabel)}</span>
+            <span class="status-pill status-${escapeHtml(sh.status)}">${escapeHtml(stLabel)}</span>
           </div>
           <div class="schedule-card-meta">
             <div><strong>Vị trí:</strong> ${escapeHtml(sh.station || 'Chưa phân công')}</div>
@@ -2382,8 +2382,10 @@ function renderAdminShiftsTable() {
   const shifts = state.adminShifts || [];
   const can_manage = !!state.adminShiftsCanManage;
   const q = ($('adminShiftSearch')?.value || '').trim().toLowerCase();
+  const statusFilter = ($('adminShiftStatusSelect')?.value || '').trim();
 
   const filtered = shifts.filter((sh) => {
+    if (statusFilter && sh.status !== statusFilter) return false;
     if (!q) return true;
     const roleText = ROLE_LABELS[sh.staff_role] || sh.staff_role || '';
     const hay = [
@@ -2440,7 +2442,7 @@ function renderAdminShiftsTable() {
             <div>${escapeHtml(sh.station || '')}</div>
             ${sh.note ? `<div class="muted" style="font-size:0.78rem;">${escapeHtml(sh.note)}</div>` : ''}
           </td>
-          <td><span class="status-pill">${escapeHtml(stLabel)}</span></td>
+          <td><span class="status-pill status-${escapeHtml(sh.status)}">${escapeHtml(stLabel)}</span></td>
           <td>${escapeHtml(sh.assigned_by || '')}</td>
           <td><div class="table-actions-cell">${actions.join('')}</div></td>
         </tr>
@@ -3048,9 +3050,16 @@ function bindEvents() {
   if ($('closeAdminUserModal')) $('closeAdminUserModal').onclick = () => $('adminUserModal').classList.add('hidden');
   if ($('adminUserForm')) $('adminUserForm').onsubmit = submitAdminUser;
   if ($('shiftAssignForm')) $('shiftAssignForm').onsubmit = submitShiftAssign;
+  if ($('shiftCancelBtn')) {
+    $('shiftCancelBtn').onclick = () => {
+      if ($('shiftAssignForm')) $('shiftAssignForm').reset();
+      if ($('shiftDateInput')) $('shiftDateInput').value = new Date().toISOString().slice(0, 10);
+    };
+  }
   if ($('refreshShiftsBtn')) $('refreshShiftsBtn').onclick = loadAdminShifts;
   if ($('shiftFilterDate')) $('shiftFilterDate').onchange = loadAdminShifts;
   if ($('adminShiftSearch')) $('adminShiftSearch').oninput = renderAdminShiftsTable;
+  if ($('adminShiftStatusSelect')) $('adminShiftStatusSelect').onchange = renderAdminShiftsTable;
   if ($('staffScheduleSearch')) $('staffScheduleSearch').oninput = renderStaffScheduleView;
   if ($('adminUserSearch')) $('adminUserSearch').oninput = renderAdminUsersTable;
   if ($('overviewPendingSearch')) $('overviewPendingSearch').oninput = renderOverviewPendingOrders;
