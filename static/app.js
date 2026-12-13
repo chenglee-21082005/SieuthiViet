@@ -1569,7 +1569,6 @@ function renderAdminProductsTable() {
 
   $('adminProductsTbody').innerHTML = filtered
     .map((p) => {
-      const thumbHtml = renderMediaContent(p.image_url, p.name, p.type, 'compact');
       const hasPhoto = Boolean(getSafeImageUrl(p.image_url));
       const sku = p.sku || `SV-${String(p.product_id).padStart(4, '0')}`;
       return `
@@ -1577,7 +1576,6 @@ function renderAdminProductsTable() {
           <td><span class="sku-code">${escapeHtml(sku)}</span></td>
           <td>
             <div class="admin-prod-cell">
-              <div class="admin-prod-thumb">${thumbHtml}</div>
               <div>
                 <strong>${escapeHtml(p.name)}</strong>
                 <div style="display:flex; gap:6px; margin-top:3px; flex-wrap:wrap;">
