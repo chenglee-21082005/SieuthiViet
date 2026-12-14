@@ -258,14 +258,12 @@ function getOrderStepIndex(status) {
     case 'STORE_CONFIRMED':
       return 1;
     case 'DISPATCHED_TO_CARRIER':
-      return 2;
     case 'FINDING_SHIPPER':
-      return 3;
     case 'SHIPPER_ASSIGNED':
     case 'SHIPPING':
-      return 4;
+      return 2;
     case 'COMPLETED':
-      return 5;
+      return 3;
     default:
       return -1;
   }
