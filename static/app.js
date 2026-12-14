@@ -21,9 +21,9 @@ const ORDER_STATUS_LABELS = {
   PENDING_CHECK: 'Chờ kiểm tra',
   CONFIRMED: 'Đã xác nhận',
   STORE_CONFIRMED: 'Đã xác nhận',
-  DISPATCHED_TO_CARRIER: 'Đã chuyển vận chuyển',
-  FINDING_SHIPPER: 'Đang tìm shipper',
-  SHIPPER_ASSIGNED: 'Shipper đã nhận đơn',
+  DISPATCHED_TO_CARRIER: 'Đã bàn giao GHN',
+  FINDING_SHIPPER: 'Đang chờ GHN lấy hàng',
+  SHIPPER_ASSIGNED: 'GHN đã nhận đơn',
   SHIPPING: 'Đang giao hàng',
   DELIVERY_FAILED: 'Giao thất bại',
   COMPLETED: 'Hoàn thành',
@@ -32,11 +32,9 @@ const ORDER_STATUS_LABELS = {
 
 const WORKFLOW_STEPS = [
   { key: 'PENDING_CHECK', label: '1. Kiểm tra' },
-  { key: 'STORE_CONFIRMED', label: '2. Xác nhận' },
-  { key: 'DISPATCHED_TO_CARRIER', label: '3. Vận chuyển' },
-  { key: 'FINDING_SHIPPER', label: '4. Tìm shipper' },
-  { key: 'SHIPPER_ASSIGNED', label: '5. Nhận đơn' },
-  { key: 'COMPLETED', label: '6. Giao xong' },
+  { key: 'STORE_CONFIRMED', label: '2. Đã xác nhận' },
+  { key: 'SHIPPING', label: '3. GHN đang giao' },
+  { key: 'COMPLETED', label: '4. Giao xong' },
 ];
 
 const UI_ICONS = {
@@ -1104,9 +1102,9 @@ function renderOrderCard(o, isAdmin = false) {
         <div class="shipper-banner">
           <span style="display:inline-flex; align-items:center; gap:7px;">
             ${UI_ICONS.truck}
-            Đơn vị vận chuyển: <strong>${escapeHtml(o.carrier_name || o.carrier_code || 'Đối tác')}</strong>${o.tracking_code ? ` — Mã vận đơn: <strong>${escapeHtml(o.tracking_code)}</strong>` : ' — Đang điều phối tìm shipper nhận đơn...'}
+            Đơn vị vận chuyển: <strong>${escapeHtml(o.carrier_name || o.carrier_code || 'GHN')}</strong>${o.tracking_code ? ` — Mã vận đơn: <strong>${escapeHtml(o.tracking_code)}</strong>` : ' — Đang chờ đồng bộ vận đơn GHN'}
           </span>
-          <span>Ship thực: ${formatVND(actualShip ?? estShip)}</span>
+          <span>Phí ship: ${formatVND(actualShip ?? estShip)}</span>
         </div>
       `
       : '';
@@ -1117,9 +1115,9 @@ function renderOrderCard(o, isAdmin = false) {
     if (o.status === 'PENDING_CHECK' || o.status === 'PENDING') {
       btns.push(`<button class="btn btn-primary btn-sm" data-open-order="${o.order_id}">Kiểm tra &amp; Xác nhận đơn</button>`);
     } else if (o.status === 'STORE_CONFIRMED' || o.status === 'CONFIRMED') {
-      btns.push(`<button class="btn btn-accent btn-sm" data-open-order="${o.order_id}">Chuyển vận chuyển &amp; Tính ship</button>`);
+      btns.push(`<button class="btn btn-outline btn-sm" data-open-order="${o.order_id}">Xem chi tiết</button>`);
     } else if (o.status === 'DISPATCHED_TO_CARRIER' || o.status === 'FINDING_SHIPPER') {
-      btns.push(`<button class="btn btn-primary btn-sm" data-open-order="${o.order_id}">Tìm / Gán Shipper</button>`);
+      btns.push(`<button class="btn btn-outline btn-sm" data-open-order="${o.order_id}">Xem chi tiết</button>`);
     } else if (o.status === 'SHIPPER_ASSIGNED') {
       btns.push(`<button class="btn btn-primary btn-sm" data-quick-status="${o.order_id}" data-next-status="SHIPPING">Bắt đầu giao hàng</button>`);
       btns.push(`<button class="btn btn-outline btn-sm" data-open-order="${o.order_id}">Chi tiết</button>`);
@@ -1890,8 +1888,8 @@ function renderAdminOrdersList() {
       const carrierLine = o.shipper
         ? `<div class="order-cell-main">${escapeHtml(o.shipper.name)}</div><div class="order-cell-sub">${escapeHtml(o.carrier_name || '')}${o.tracking_code ? ` • ${escapeHtml(o.tracking_code)}` : ''} • ${escapeHtml(o.shipper.phone)}</div>`
         : o.carrier_name || o.tracking_code
-          ? `<div class="order-cell-main">${escapeHtml(o.carrier_name || o.carrier_code || 'Đối tác')}</div><div class="order-cell-sub">${o.tracking_code ? `Mã vận đơn: ${escapeHtml(o.tracking_code)}` : 'Đang tìm shipper...'}</div>`
-          : `<span class="muted">Chưa chuyển VC</span>`;
+          ? `<div class="order-cell-main">${escapeHtml(o.carrier_name || o.carrier_code || 'GHN')}</div><div class="order-cell-sub">${o.tracking_code ? `Mã vận đơn: ${escapeHtml(o.tracking_code)}` : 'Đang chờ đồng bộ GHN'}</div>`
+          : `<span class="muted">Chờ GHN</span>`;
 
       const canCancel = !['COMPLETED', 'CANCELLED'].includes(o.status);
       const primaryActionHtml = getOrderPrimaryActionHtml(o);
@@ -1967,10 +1965,7 @@ function openAdminOrderModal(orderId) {
 
   const stockByPid = new Map(state.adminProducts.map((p) => [p.product_id, p.stock]));
   const carriers = (state.shippingConfig && state.shippingConfig.carriers) || [
-    { code: 'AHAMOVE', name: 'Ahamove Siêu Tốc', base_fee: 16000, per_km_fee: 4500 },
-    { code: 'GRABEXPRESS', name: 'GrabExpress 2H', base_fee: 18000, per_km_fee: 5000 },
-    { code: 'LALAMOVE', name: 'Lalamove Giao Lạnh', base_fee: 20000, per_km_fee: 5500 },
-    { code: 'INTERNAL', name: 'Đội giao Siêu Thị Việt', base_fee: 12000, per_km_fee: 3500 },
+    { code: 'GHN', name: 'Giao Hàng Nhanh (GHN)', base_fee: 0, per_km_fee: 0 },
   ];
 
   const itemRowsHtml = (order.items || [])
@@ -2102,12 +2097,12 @@ function openAdminOrderModal(orderId) {
         : ''
     }
 
-    <!-- STEP 4: THÔNG TIN VẬN ĐƠN GHN / ĐỐI TÁC -->
+    <!-- STEP 4: THÔNG TIN VẬN ĐƠN GHN -->
     ${
-      isFinding
+      isFinding && (order.tracking_code || order.carrier_code === 'GHN')
         ? `
           <div class="order-modal-section">
-            <h4>Đang chờ vận chuyển (${escapeHtml(order.carrier_name || 'GHN')})</h4>
+            <h4>Thông tin vận đơn (${escapeHtml(order.carrier_name || 'Giao Hàng Nhanh (GHN)')})</h4>
             <p class="muted" style="margin:0;">
               ${order.tracking_code ? `Mã vận đơn: <strong>${escapeHtml(order.tracking_code)}</strong> • ` : ''}
               Phí vận chuyển: <strong>${formatVND(order.actual_shipping_fee ?? order.estimated_shipping_fee ?? 0)}</strong>. Đang chờ đối tác vận chuyển cập nhật trạng thái giao hàng.
@@ -2192,7 +2187,7 @@ function openAdminOrderModal(orderId) {
           method: 'POST',
           body: JSON.stringify({ store_note: $('ordStoreNoteInput').value.trim() }),
         });
-        showToast(`Đã xác nhận đơn #${orderId} và trừ kho! Chuyển sang bước Vận chuyển.`);
+        showToast(`Đã xác nhận đơn #${orderId} và trừ kho! Sẵn sàng bàn giao GHN.`);
         await Promise.all([loadAdminOrders(), loadAdminStats(), loadAdminProducts(), loadProducts()]);
         openAdminOrderModal(orderId);
       } catch (err) {

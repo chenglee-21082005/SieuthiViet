@@ -205,7 +205,7 @@ def build_partner_quote(db, raw_items: list, distance_km: float, promo_code: str
         })
 
     dist = max(0.5, float(distance_km or config.get("default_distance_km", 3.5)))
-    est_ship = calculate_shipping_fee(dist, subtotal, config) if resolved_items else 0
+    est_ship = 0
     clean_code, discount_amt, promo_err = calculate_promo_discount(promo_code, subtotal, est_ship, config)
     if promo_err:
         warnings.append(promo_err)
@@ -1227,6 +1227,31 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                 self.send_json(400, {"error": "Danh sách sản phẩm không hợp lệ.", "warnings": quote["warnings"]})
                 return
 
+            raw_ship_fee = body.get("estimated_shipping_fee")
+            if raw_ship_fee in (None, ""):
+                raw_ship_fee = body.get("shipping_fee")
+            if raw_ship_fee not in (None, ""):
+                try:
+                    est_ship_fee = max(0, int(raw_ship_fee))
+                except (TypeError, ValueError):
+                    est_ship_fee = 0
+            else:
+                # Không tự bịa/fix cứng phí ship (vd 22,000đ) cho đơn đối tác; chờ GHN tính & đồng bộ
+                est_ship_fee = 0
+
+            config = get_shipping_config(db)
+            _, discount_amt, promo_err = calculate_promo_discount(
+                promo_code, quote["estimated_subtotal"], est_ship_fee, config
+            )
+            if promo_err:
+                discount_amt = 0
+            est_total = max(0, quote["estimated_subtotal"] - discount_amt + est_ship_fee)
+            timeline_note = (
+                f"Giá dự kiến {est_total:,}₫ (SP {quote['estimated_subtotal']:,}₫ + ship dự kiến {est_ship_fee:,}₫)"
+                if est_ship_fee > 0
+                else f"Tiền hàng dự kiến {quote['estimated_subtotal']:,}₫ (Chờ đồng bộ phí vận chuyển GHN)"
+            )
+
             order_id = get_next_sequence(db, "order_id")
             ext_code = str(body.get("external_order_code", "")).strip() or f"NC-{now_str()[2:10].replace('-', '')}-{order_id:03d}"
             ts = now_str()
@@ -1256,16 +1281,16 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                 "shipping_address": shipping_address,
                 "distance_km": quote["distance_km"],
                 "promo_code": quote["promo_code"],
-                "discount_amount": quote["discount_amount"],
+                "discount_amount": discount_amt,
                 "note": note,
                 "store_note": "",
                 "items": clean_items,
                 "estimated_subtotal": quote["estimated_subtotal"],
-                "estimated_shipping_fee": quote["estimated_shipping_fee"],
-                "estimated_total": quote["estimated_total"],
+                "estimated_shipping_fee": est_ship_fee,
+                "estimated_total": est_total,
                 "confirmed_subtotal": quote["estimated_subtotal"],
                 "actual_shipping_fee": None,
-                "total_amount": quote["estimated_total"],
+                "total_amount": est_total,
                 "carrier_code": "",
                 "carrier_name": "",
                 "tracking_code": "",
@@ -1277,7 +1302,7 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                         "step": "PENDING_CHECK",
                         "label": f"Nhận đơn đi chợ hộ từ {source} ({ext_code})",
                         "at": ts,
-                        "note": f"Giá dự kiến {quote['estimated_total']:,}₫ (SP {quote['estimated_subtotal']:,}₫ + ship dự kiến {quote['estimated_shipping_fee']:,}₫)",
+                        "note": timeline_note,
                     }
                 ],
                 "created_at": ts,
@@ -1338,7 +1363,7 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                 "store_note": "",
                 "items": clean_items,
                 "estimated_subtotal": quote["estimated_subtotal"],
-                "estimated_shipping_fee": quote["estimated_shipping_fee"],
+                "estimated_shipping_fee": 0,
                 "estimated_total": quote["estimated_total"],
                 "confirmed_subtotal": quote["estimated_subtotal"],
                 "actual_shipping_fee": None,
@@ -1354,7 +1379,7 @@ class SupermarketHandler(BaseHTTPRequestHandler):
                         "step": "PENDING_CHECK",
                         "label": f"Nhận đơn đi chợ hộ từ NUTRICHEF ({ext_code})",
                         "at": ts,
-                        "note": f"Giá dự kiến {quote['estimated_total']:,}₫ (SP {quote['estimated_subtotal']:,}₫ + ship dự kiến {quote['estimated_shipping_fee']:,}₫)",
+                        "note": f"Tiền hàng dự kiến {quote['estimated_subtotal']:,}₫ (Chờ đồng bộ phí vận chuyển GHN)",
                     }
                 ],
                 "created_at": ts,
@@ -1440,179 +1465,6 @@ class SupermarketHandler(BaseHTTPRequestHandler):
             )
             updated = db.orders.find_one({"order_id": oid}, {"_id": 0})
             upsert_invoice_for_order(db, updated, issued_by=admin["full_name"])
-            updated = db.orders.find_one({"order_id": oid}, {"_id": 0})
-            self.send_json(200, {"order": updated})
-            return
-
-        m_dispatch = re.fullmatch(r"/api/admin/orders/(\d+)/dispatch", path)
-        if m_dispatch:
-            admin = self.require_permission(db, "orders.dispatch")
-            if not admin:
-                return
-            oid = int(m_dispatch.group(1))
-            order = db.orders.find_one({"order_id": oid}, {"_id": 0})
-            if not order:
-                self.send_json(404, {"error": "Không tìm thấy đơn hàng."})
-                return
-            if order["status"] not in ("STORE_CONFIRMED", "CONFIRMED", "DISPATCHED_TO_CARRIER"):
-                self.send_json(400, {"error": "Cần xác nhận đơn tại siêu thị trước khi chuyển qua bên vận chuyển."})
-                return
-
-            config = get_shipping_config(db)
-            carrier_code = str(body.get("carrier_code", "AHAMOVE")).strip().upper()
-            carrier_name = carrier_code
-            for c in config.get("carriers") or []:
-                if c.get("code") == carrier_code:
-                    carrier_name = c.get("name") or carrier_code
-                    break
-            try:
-                distance_km = float(body.get("distance_km", order.get("distance_km", 3.5)))
-            except (TypeError, ValueError):
-                distance_km = float(order.get("distance_km", 3.5))
-
-            confirmed_subtotal = int(order.get("confirmed_subtotal") or order.get("estimated_subtotal") or order.get("total_amount") or 0)
-            custom_fee = body.get("actual_shipping_fee")
-            if custom_fee not in (None, ""):
-                try:
-                    actual_ship = max(0, int(custom_fee))
-                except (TypeError, ValueError):
-                    actual_ship = calculate_shipping_fee(distance_km, confirmed_subtotal, config, carrier_code)
-            else:
-                actual_ship = calculate_shipping_fee(distance_km, confirmed_subtotal, config, carrier_code)
-
-            _, discount_amt, _ = calculate_promo_discount(order.get("promo_code", ""), confirmed_subtotal, actual_ship, config)
-            final_total = max(0, confirmed_subtotal - discount_amt + actual_ship)
-            start_finding = bool(body.get("start_finding_shipper", True))
-            next_status = "FINDING_SHIPPER" if start_finding else "DISPATCHED_TO_CARRIER"
-            ts = now_str()
-
-            timeline = list(order.get("timeline") or [])
-            timeline.append({
-                "step": "DISPATCHED_TO_CARRIER",
-                "label": f"Chuyển đơn qua đơn vị vận chuyển: {carrier_name}",
-                "at": ts,
-                "note": f"Khoảng cách {distance_km} km — Phí ship thực tế: {actual_ship:,}₫",
-            })
-            if start_finding:
-                timeline.append({
-                    "step": "FINDING_SHIPPER",
-                    "label": f"Đang tìm shipper nhận đơn trên {carrier_name}",
-                    "at": ts,
-                    "note": "Hệ thống vận chuyển đang phát đơn tới tài xế gần siêu thị.",
-                })
-
-            db.orders.update_one(
-                {"order_id": oid},
-                {
-                    "$set": {
-                        "carrier_code": carrier_code,
-                        "carrier_name": carrier_name,
-                        "distance_km": distance_km,
-                        "actual_shipping_fee": actual_ship,
-                        "discount_amount": discount_amt,
-                        "total_amount": final_total,
-                        "status": next_status,
-                        "timeline": timeline,
-                    }
-                },
-            )
-            updated = db.orders.find_one({"order_id": oid}, {"_id": 0})
-            upsert_invoice_for_order(db, updated, issued_by=admin["full_name"])
-            updated = db.orders.find_one({"order_id": oid}, {"_id": 0})
-            self.send_json(200, {"order": updated})
-            return
-
-        m_find = re.fullmatch(r"/api/admin/orders/(\d+)/find-shipper", path)
-        if m_find:
-            admin = self.require_permission(db, "orders.assign_shipper")
-            if not admin:
-                return
-            oid = int(m_find.group(1))
-            order = db.orders.find_one({"order_id": oid}, {"_id": 0})
-            if not order:
-                self.send_json(404, {"error": "Không tìm thấy đơn hàng."})
-                return
-            ts = now_str()
-            timeline = list(order.get("timeline") or [])
-            timeline.append({
-                "step": "FINDING_SHIPPER",
-                "label": f"Đang tìm shipper nhận đơn ({order.get('carrier_name') or 'Đối tác vận chuyển'})",
-                "at": ts,
-                "note": "",
-            })
-            db.orders.update_one(
-                {"order_id": oid},
-                {"$set": {"status": "FINDING_SHIPPER", "timeline": timeline}},
-            )
-            updated = db.orders.find_one({"order_id": oid}, {"_id": 0})
-            self.send_json(200, {"order": updated})
-            return
-
-        m_assign = re.fullmatch(r"/api/admin/orders/(\d+)/assign-shipper", path)
-        if m_assign:
-            admin = self.require_permission(db, "orders.assign_shipper")
-            if not admin:
-                return
-            oid = int(m_assign.group(1))
-            order = db.orders.find_one({"order_id": oid}, {"_id": 0})
-            if not order:
-                self.send_json(404, {"error": "Không tìm thấy đơn hàng."})
-                return
-            if order["status"] not in ("DISPATCHED_TO_CARRIER", "FINDING_SHIPPER", "SHIPPER_ASSIGNED"):
-                self.send_json(400, {"error": "Đơn cần được chuyển qua vận chuyển trước khi gán shipper."})
-                return
-
-            shipper_uid = body.get("shipper_user_id")
-            if shipper_uid not in (None, ""):
-                try:
-                    suid = int(shipper_uid)
-                except (TypeError, ValueError):
-                    self.send_json(400, {"error": "ID nhân viên giao hàng không hợp lệ."})
-                    return
-                s_user = db.users.find_one({"user_id": suid, "status": "ACTIVE", "roles": "SHIPPER"}, {"_id": 0})
-                if not s_user:
-                    self.send_json(404, {"error": "Không tìm thấy nhân viên giao hàng hợp lệ."})
-                    return
-                picked = {
-                    "user_id": s_user["user_id"],
-                    "name": s_user["full_name"],
-                    "phone": s_user.get("phone") or "0900000000",
-                    "vehicle_plate": "Nội bộ Siêu Thị",
-                }
-            elif body.get("auto_assign"):
-                db_shippers = list(db.users.find({"roles": "SHIPPER", "status": "ACTIVE"}, {"_id": 0}))
-                if db_shippers:
-                    chosen = random.choice(db_shippers)
-                    picked = {
-                        "user_id": chosen["user_id"],
-                        "name": chosen["full_name"],
-                        "phone": chosen.get("phone") or "0900000000",
-                        "vehicle_plate": "Nội bộ Siêu Thị",
-                    }
-                else:
-                    picked = dict(random.choice(SAMPLE_SHIPPERS))
-            else:
-                sname = str(body.get("name", "")).strip()
-                sphone = str(body.get("phone", "")).strip()
-                splate = str(body.get("vehicle_plate", "")).strip()
-                if len(sname) < 2 or len(sphone) < 8:
-                    self.send_json(400, {"error": "Vui lòng nhập đầy đủ tên và số điện thoại shipper."})
-                    return
-                picked = {"name": sname, "phone": sphone, "vehicle_plate": splate or "Chưa cập nhật"}
-
-            ts = now_str()
-            picked["assigned_at"] = ts
-            timeline = list(order.get("timeline") or [])
-            timeline.append({
-                "step": "SHIPPER_ASSIGNED",
-                "label": f"Shipper {picked['name']} ({picked['phone']}) đã nhận đơn",
-                "at": ts,
-                "note": f"Biển số: {picked['vehicle_plate']}",
-            })
-            db.orders.update_one(
-                {"order_id": oid},
-                {"$set": {"shipper": picked, "status": "SHIPPER_ASSIGNED", "timeline": timeline}},
-            )
             updated = db.orders.find_one({"order_id": oid}, {"_id": 0})
             self.send_json(200, {"order": updated})
             return
@@ -2258,7 +2110,10 @@ class SupermarketHandler(BaseHTTPRequestHandler):
             promo_code = str(body.get("promo_code", order.get("promo_code", ""))).strip()
             ship_fee = order.get("actual_shipping_fee")
             if ship_fee is None:
-                ship_fee = calculate_shipping_fee(order.get("distance_km", 3.5), confirmed_subtotal, config)
+                if order.get("external_order_code") or str(order.get("source") or "").upper() == "NUTRICHEF":
+                    ship_fee = int(order.get("estimated_shipping_fee") or 0)
+                else:
+                    ship_fee = calculate_shipping_fee(order.get("distance_km", 3.5), confirmed_subtotal, config)
             clean_code, discount_amt, promo_err = calculate_promo_discount(promo_code, confirmed_subtotal, ship_fee, config)
             if promo_err:
                 self.send_json(400, {"error": promo_err})
